@@ -58,6 +58,29 @@ export function findPreviousActionNotes(
   return {};
 }
 
+/**
+ * The most recent week's "Individual Agenda Items" text, for carrying into
+ * this week's box the same way Action Steps/Multi-Disc already carry —
+ * director's report: it looked like agenda notes were "deleting
+ * themselves" week to week, when really they were just never copied
+ * forward (each week's own agenda_items starts blank by design, and the
+ * old text was always still sitting safely under its own week's row).
+ * Walks backward past any empty/untouched weeks, same reasoning as
+ * findPreviousActionNotes above (a provider away on leave shouldn't lose
+ * last-seen agenda notes just because of a multi-week gap).
+ */
+export function findPreviousAgendaItems(
+  rowsByWeek: Map<string, { meeting_notes?: Record<string, unknown> }>,
+  week: string,
+  historyWeeks: number
+): string | undefined {
+  for (let weeksBack = 1; weeksBack <= historyWeeks; weeksBack++) {
+    const candidate = rowsByWeek.get(shiftWeek(week, -weeksBack))?.meeting_notes?.agenda_items;
+    if (typeof candidate === "string" && candidate.trim().length > 0) return candidate;
+  }
+  return undefined;
+}
+
 export async function getProviderDetailData(providerId: string, week: string, historyWeeks = 12) {
   const supabase = await createClient();
   const weeks = recentWeeks(week, historyWeeks);
@@ -81,9 +104,12 @@ export async function getProviderDetailData(providerId: string, week: string, hi
       .maybeSingle(),
     // Shared across every provider's meeting for the week — see
     // components/provider/MeetingNotesCard.tsx's General Agenda Items.
-    // Falls back to "" (below) if the table isn't there yet or the query
-    // errors, rather than taking the whole page down with it.
-    supabase.from("general_agenda_items").select("text").eq("week_ending", week).maybeSingle(),
+    // Fetches the whole trailing window (not just this week) so a week with
+    // no row of its own yet can carry forward the most recent real text,
+    // same carry-forward reasoning as findPreviousAgendaItems below. Falls
+    // back to "" if the table isn't there yet or the query errors, rather
+    // than taking the whole page down with it.
+    supabase.from("general_agenda_items").select("week_ending, text").in("week_ending", weeks),
   ]);
 
   const provider = providerResult.data as Provider | null;
@@ -111,6 +137,7 @@ export async function getProviderDetailData(providerId: string, week: string, hi
   const current = rowsByWeek.get(week);
 
   const previousMeetingNotes = findPreviousActionNotes(rowsByWeek, week, historyWeeks);
+  const previousAgendaItems = findPreviousAgendaItems(rowsByWeek, week, historyWeeks);
 
   // Whichever provider has a "memberships" specialty metric (currently just
   // Sam) no longer types this in by hand — it's the exact same live count
@@ -140,16 +167,35 @@ export async function getProviderDetailData(providerId: string, week: string, hi
     }
   }
 
-  const generalAgendaText = typeof generalAgendaResult.data?.text === "string" ? generalAgendaResult.data.text : "";
+  const generalAgendaRows = (generalAgendaResult.data ?? []) as { week_ending: string; text: string | null }[];
+  const generalAgendaByWeek = new Map(generalAgendaRows.map((r) => [r.week_ending, r.text]));
+  const hasOwnGeneralAgendaRow = generalAgendaByWeek.has(week);
+  const generalAgendaText = typeof generalAgendaByWeek.get(week) === "string" ? (generalAgendaByWeek.get(week) as string) : "";
+  // Only offer a carry-forward value when THIS week genuinely has no row of
+  // its own yet — if a row already exists (even with empty text), someone
+  // deliberately cleared it, and that should stick rather than bouncing
+  // back. Same untouched-vs-cleared distinction Action Steps/Multi-Disc use.
+  let previousGeneralAgendaText: string | undefined;
+  if (!hasOwnGeneralAgendaRow) {
+    for (let i = weeks.length - 2; i >= 0; i--) {
+      const text = generalAgendaByWeek.get(weeks[i]);
+      if (typeof text === "string" && text.trim().length > 0) {
+        previousGeneralAgendaText = text;
+        break;
+      }
+    }
+  }
 
   return {
     provider,
     history,
     currentMeetingNotes: current?.meeting_notes ?? {},
     previousMeetingNotes,
+    previousAgendaItems,
     sixWeekReviewNames,
     sixWeekReviewWeek: sixWeeksAgo,
     generalAgendaText,
+    previousGeneralAgendaText,
   };
 }
 

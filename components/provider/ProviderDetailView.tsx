@@ -39,6 +39,8 @@ export function ProviderDetailView({
   roleTargets,
   adminCancellations,
   generalAgendaText,
+  previousAgendaItems,
+  previousGeneralAgendaText,
   variant,
 }: {
   provider: Provider;
@@ -63,6 +65,10 @@ export function ProviderDetailView({
   adminCancellations?: CancellationEventRow[];
   /** This week's shared "General" agenda text — same for every provider's meeting, see MeetingNotesCard. */
   generalAgendaText?: string;
+  /** Most recent past week's "Individual Agenda Items" text, for auto carry-forward — see findPreviousAgendaItems. */
+  previousAgendaItems?: string;
+  /** Most recent past week's General Agenda text, only set when this week has no row of its own yet. */
+  previousGeneralAgendaText?: string;
   variant: "standard" | "senior" | "admin";
 }) {
   const metricFields = metricFieldsForRole(provider.role, provider.targets);
@@ -104,6 +110,8 @@ export function ProviderDetailView({
           discKeys={multiDiscKeysForRole(provider.role)}
           previousMultiDisc={previousMeetingNotes?.multi_disc_utilisation}
           initialGeneralAgendaText={generalAgendaText ?? ""}
+          previousAgendaItems={previousAgendaItems}
+          previousGeneralAgendaText={previousGeneralAgendaText}
         />
 
         <div className="flex flex-col gap-4">
@@ -240,6 +248,8 @@ export function ProviderDetailView({
         adminMode={variant === "admin"}
         previousMultiDisc={previousMeetingNotes?.multi_disc_utilisation}
         initialGeneralAgendaText={generalAgendaText ?? ""}
+        previousAgendaItems={previousAgendaItems}
+        previousGeneralAgendaText={previousGeneralAgendaText}
       />
 
       <ActionStepsCard

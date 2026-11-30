@@ -18,7 +18,17 @@ export default async function ProviderDetailPage({
   const week = weekParam ?? defaultWeekEnding();
 
   const [
-    { provider, history, currentMeetingNotes, previousMeetingNotes, sixWeekReviewNames, sixWeekReviewWeek, generalAgendaText },
+    {
+      provider,
+      history,
+      currentMeetingNotes,
+      previousMeetingNotes,
+      previousAgendaItems,
+      sixWeekReviewNames,
+      sixWeekReviewWeek,
+      generalAgendaText,
+      previousGeneralAgendaText,
+    },
     roleTargets,
   ] = await Promise.all([getProviderDetailData(id, week, trackingHistoryWeeks(week)), getRoleTargets()]);
   if (!provider) notFound();
@@ -47,6 +57,8 @@ export default async function ProviderDetailPage({
         dropOutRateHistory={dropOutRateHistory}
         roleTargets={roleTargets}
         generalAgendaText={generalAgendaText}
+        previousAgendaItems={previousAgendaItems}
+        previousGeneralAgendaText={previousGeneralAgendaText}
         variant="standard"
       />
     </>

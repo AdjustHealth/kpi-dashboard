@@ -31,7 +31,17 @@ export default async function SeniorPhysioPage({
   const historyWeeks = weeksBetween(TRACKING_START_WEEK_ENDING, week) + 1;
 
   const [
-    { provider, history, currentMeetingNotes, previousMeetingNotes, sixWeekReviewNames, sixWeekReviewWeek, generalAgendaText },
+    {
+      provider,
+      history,
+      currentMeetingNotes,
+      previousMeetingNotes,
+      previousAgendaItems,
+      sixWeekReviewNames,
+      sixWeekReviewWeek,
+      generalAgendaText,
+      previousGeneralAgendaText,
+    },
     clinicHistory,
     roleTargets,
   ] = await Promise.all([
@@ -67,6 +77,8 @@ export default async function SeniorPhysioPage({
         seniorSince={seniorSince}
         roleTargets={roleTargets}
         generalAgendaText={generalAgendaText}
+        previousAgendaItems={previousAgendaItems}
+        previousGeneralAgendaText={previousGeneralAgendaText}
         variant="senior"
       />
     </>
