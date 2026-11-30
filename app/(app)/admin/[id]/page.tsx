@@ -21,7 +21,11 @@ export default async function AdminDetailPage({
   const week = weekParam ?? defaultWeekEnding();
   const historyWeeks = trackingHistoryWeeks(week);
 
-  const [{ provider, history, currentMeetingNotes, previousMeetingNotes, generalAgendaText }, clinicHistory, roleTargets] = await Promise.all([
+  const [
+    { provider, history, currentMeetingNotes, previousMeetingNotes, previousAgendaItems, generalAgendaText },
+    clinicHistory,
+    roleTargets,
+  ] = await Promise.all([
     getProviderDetailData(id, week, historyWeeks),
     getClinicHistory(week, historyWeeks),
     getRoleTargets(),
@@ -51,6 +55,7 @@ export default async function AdminDetailPage({
         roleTargets={roleTargets}
         adminCancellations={adminCancellations}
         generalAgendaText={generalAgendaText}
+        previousAgendaItems={previousAgendaItems}
         variant="admin"
       />
     </>

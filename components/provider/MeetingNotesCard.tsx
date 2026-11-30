@@ -31,6 +31,8 @@ export function MeetingNotesCard({
   adminMode = false,
   previousMultiDisc,
   initialGeneralAgendaText = "",
+  previousAgendaItems,
+  previousGeneralAgendaText,
 }: {
   providerId: string;
   week: string;
@@ -45,6 +47,10 @@ export function MeetingNotesCard({
   previousMultiDisc?: MultiDiscUtilisation;
   /** This week's shared General agenda text — same value on every provider's page, see the general_agenda_items table. */
   initialGeneralAgendaText?: string;
+  /** Most recent past week's Individual/New Agenda Items text — carried in the same way as Multi-Disc below if this week's own box hasn't been touched yet. */
+  previousAgendaItems?: string;
+  /** Most recent past week's General Agenda text — only ever passed when this week genuinely has no row of its own yet (see findPreviousAgendaItems/getProviderDetailData), so an explicitly-cleared week never bounces back. */
+  previousGeneralAgendaText?: string;
 }) {
   // Names carry indefinitely (not just a one-off suggestion like Action
   // Steps) — a name typed under Hydro this week should still be there next
@@ -58,14 +64,21 @@ export function MeetingNotesCard({
     ...initialNotes.multi_disc_utilisation,
     ...Object.fromEntries(carriedDiscKeys.map((key) => [key, previousMultiDisc![key]])),
   };
+  // Same carry-forward reasoning as Multi-Disc above, for the per-provider
+  // Agenda Items box — this week's own field is genuinely untouched (not
+  // just currently empty), and there's real text sitting in a past week
+  // nobody's looked at since.
+  const carriedAgendaItems =
+    initialNotes.agenda_items === undefined && previousAgendaItems ? previousAgendaItems : undefined;
   const [notes, setNotes] = useState<ProviderMeetingNotes>({
-    agenda_items: "",
+    agenda_items: carriedAgendaItems ?? "",
     wins: ["", "", ""],
     things_to_work_on: ["", "", ""],
     ...initialNotes,
     multi_disc_utilisation: mergedMultiDisc,
   });
   const [carriedOverDiscKeys, setCarriedOverDiscKeys] = useState<Set<string>>(() => new Set(carriedDiscKeys));
+  const [carriedOverAgenda] = useState<boolean>(carriedAgendaItems !== undefined);
 
   const [discText, setDiscText] = useState<Record<string, string>>(() => {
     const init: Record<string, string> = {};
@@ -85,7 +98,12 @@ export function MeetingNotesCard({
   // Shared across every provider's meeting for the week — saved separately
   // from the rest of this card's (per-provider) fields above, into its own
   // general_agenda_items row rather than this provider's meeting_notes.
-  const [generalAgenda, setGeneralAgenda] = useState(initialGeneralAgendaText);
+  // previousGeneralAgendaText only ever arrives non-empty when the caller
+  // already confirmed this week has no row of its own yet (see
+  // findPreviousAgendaItems/getProviderDetailData) — no separate "touched"
+  // check needed here the way agenda_items needs initialNotes.agenda_items.
+  const carriedGeneralAgenda = previousGeneralAgendaText || undefined;
+  const [generalAgenda, setGeneralAgenda] = useState(carriedGeneralAgenda ?? initialGeneralAgendaText);
   const { status: generalStatus, set: setGeneralPatch } = useBatchedAutosave(async (patch) => {
     const res = await fetch("/api/general-agenda", {
       method: "PATCH",
@@ -101,6 +119,8 @@ export function MeetingNotesCard({
 
   useEffect(() => {
     if (carriedDiscKeys.length > 0) set("multi_disc_utilisation", mergedMultiDisc);
+    if (carriedAgendaItems !== undefined) set("agenda_items", carriedAgendaItems);
+    if (carriedGeneralAgenda !== undefined) setGeneralPatch("text", carriedGeneralAgenda);
     // Runs once at mount, using the carry-over snapshot computed above —
     // persists it as this week's real saved value (see comment above).
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -165,7 +185,12 @@ export function MeetingNotesCard({
           <Field
             label="General Agenda Items"
             hint="Applies to every provider's meeting this week - fill it in once here and it shows up on everyone else's page too."
-            tag={<SaveIndicator status={generalStatus} />}
+            tag={
+              <div className="flex items-center gap-2">
+                {carriedGeneralAgenda !== undefined && <Badge tone="neutral">Carried over</Badge>}
+                <SaveIndicator status={generalStatus} />
+              </div>
+            }
           >
             <Textarea rows={5} value={generalAgenda} onChange={(e) => updateGeneralAgenda(e.target.value)} />
           </Field>
@@ -173,6 +198,7 @@ export function MeetingNotesCard({
         <Field
           label={adminMode ? "New Agenda Items" : "Individual Agenda Items"}
           hint={adminMode ? "Start a line with “- ” to dot-point it - it carries onto the next line automatically." : "Just for this person - start a line with “- ” to dot-point it, it carries onto the next line automatically."}
+          tag={carriedOverAgenda ? <Badge tone="neutral">Carried over</Badge> : undefined}
         >
           <Textarea
             rows={9}

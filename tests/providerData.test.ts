@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { retentionPct, findPreviousActionNotes } from "@/lib/providerData";
+import { retentionPct, findPreviousActionNotes, findPreviousAgendaItems } from "@/lib/providerData";
 
 describe("retentionPct", () => {
   it("derives from the raw not_rebooked/cancellations counts, not a stored percentage", () => {
@@ -64,5 +64,34 @@ describe("findPreviousActionNotes", () => {
   it("gives up and returns {} once it's looked back historyWeeks without finding anything", () => {
     const rowsByWeek = new Map([["2026-08-01", { meeting_notes: { action_steps: [{ id: "1", text: "Old", status: "open" }] } }]]);
     expect(findPreviousActionNotes(rowsByWeek, "2026-11-07", 4)).toEqual({});
+  });
+});
+
+describe("findPreviousAgendaItems", () => {
+  it("carries the most recent non-empty Individual Agenda Items text forward -- the real bug: agenda notes weren't deleting themselves, they just were never copied into the next week's blank box", () => {
+    const rowsByWeek = new Map([
+      ["2026-10-31", { meeting_notes: { agenda_items: "- Discuss caseload\n- Chase referral form" } }],
+    ]);
+    expect(findPreviousAgendaItems(rowsByWeek, "2026-11-07", 12)).toBe("- Discuss caseload\n- Chase referral form");
+  });
+
+  it("walks back past empty weeks to the last real note, same as the Action Steps carry-forward", () => {
+    const rowsByWeek = new Map([
+      ["2026-10-10", { meeting_notes: { agenda_items: "- Sort out PD budget" } }],
+    ]);
+    expect(findPreviousAgendaItems(rowsByWeek, "2026-11-07", 12)).toBe("- Sort out PD budget");
+  });
+
+  it("skips past a blank week to the most recent one with real text, same walk-back as Action Steps -- whether THIS week should still show a carry-forward value once it already has its own (even blank) row is a separate check the caller makes, not this function's job", () => {
+    const rowsByWeek = new Map([
+      ["2026-10-31", { meeting_notes: { agenda_items: "" } }],
+      ["2026-10-24", { meeting_notes: { agenda_items: "- Old item" } }],
+    ]);
+    expect(findPreviousAgendaItems(rowsByWeek, "2026-11-07", 12)).toBe("- Old item");
+  });
+
+  it("returns undefined once it's looked back historyWeeks without finding anything", () => {
+    const rowsByWeek = new Map([["2026-08-01", { meeting_notes: { agenda_items: "- Ancient item" } }]]);
+    expect(findPreviousAgendaItems(rowsByWeek, "2026-11-07", 4)).toBeUndefined();
   });
 });
