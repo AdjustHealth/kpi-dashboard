@@ -381,6 +381,35 @@ export interface DropOutRatePoint {
  * fact once its report is uploaded, same as every other Cancellations-
  * report-derived KPI.
  */
+export interface DropOutRateRow {
+  week_ending: string;
+  client: string;
+  next_booking: string | null;
+}
+
+/**
+ * Pure aggregation, split out from getDropOutRateHistory below purely so it
+ * can be unit-tested without a real Supabase client — rows should already be
+ * filtered down to real, countable cancellations (not reschedules/excluded)
+ * before being passed in here.
+ */
+export function computeDropOutRateByWeek(rows: DropOutRateRow[], weeks: string[]): DropOutRatePoint[] {
+  return weeks.map((week_ending) => {
+    const weekRows = rows.filter((r) => r.week_ending === week_ending);
+    const clients = new Set(weekRows.map((r) => r.client));
+    if (clients.size === 0) return { week_ending, value: null };
+    // A client "dropped out" only if NONE of their rows this week show a
+    // future booking -- the real bug: building this set from "any row with
+    // next_booking === null" instead counted a client as dropped out even
+    // when a DIFFERENT cancellation of theirs that same week was rebooked,
+    // inflating the rate for anyone who cancelled more than once in a week
+    // with a mixed outcome.
+    const hasBooking = new Set(weekRows.filter((r) => r.next_booking !== null).map((r) => r.client));
+    const droppedOut = [...clients].filter((c) => !hasBooking.has(c));
+    return { week_ending, value: droppedOut.length / clients.size };
+  });
+}
+
 export async function getDropOutRateHistory(providerName: string, weeks: string[]): Promise<DropOutRatePoint[]> {
   if (weeks.length === 0) return [];
   const supabase = await createClient();
@@ -412,11 +441,5 @@ export async function getDropOutRateHistory(providerName: string, weeks: string[
       })
   );
 
-  return weeks.map((week_ending) => {
-    const weekRows = notRescheduled.filter((r) => r.week_ending === week_ending);
-    const clients = new Set(weekRows.map((r) => r.client));
-    if (clients.size === 0) return { week_ending, value: null };
-    const droppedOut = new Set(weekRows.filter((r) => r.next_booking === null).map((r) => r.client));
-    return { week_ending, value: droppedOut.size / clients.size };
-  });
+  return computeDropOutRateByWeek(notRescheduled, weeks);
 }
