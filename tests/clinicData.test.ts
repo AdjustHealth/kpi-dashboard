@@ -9,7 +9,7 @@ describe("computeDropOutRateByWeek", () => {
       { week_ending: "2026-11-01", client: "Carol", next_booking: null },
     ];
     const result = computeDropOutRateByWeek(rows, ["2026-11-01"]);
-    expect(result).toEqual([{ week_ending: "2026-11-01", value: 2 / 3 }]);
+    expect(result).toEqual([{ week_ending: "2026-11-01", value: 2 / 3, detail: "2 of 3" }]);
   });
 
   it("a client isn't counted as dropped out if a DIFFERENT cancellation of theirs that same week shows a future booking -- the real bug: used to count a client as dropped out if ANY of their rows had no booking, even when another row for them that same week was genuinely rebooked", () => {
@@ -22,12 +22,12 @@ describe("computeDropOutRateByWeek", () => {
     const result = computeDropOutRateByWeek(rows, ["2026-11-01"]);
     // Only Bob (no booking at all) is a real drop-out -- 1 of 2 clients, not
     // the old buggy 2 of 2 (which would have wrongly counted Alice too).
-    expect(result).toEqual([{ week_ending: "2026-11-01", value: 0.5 }]);
+    expect(result).toEqual([{ week_ending: "2026-11-01", value: 0.5, detail: "1 of 2" }]);
   });
 
   it("returns null, not 0%, for a week with no cancellations at all -- there's nothing to divide by, not a perfect week", () => {
     const result = computeDropOutRateByWeek([], ["2026-11-01"]);
-    expect(result).toEqual([{ week_ending: "2026-11-01", value: null }]);
+    expect(result).toEqual([{ week_ending: "2026-11-01", value: null, detail: null }]);
   });
 
   it("computes each requested week independently", () => {
@@ -37,8 +37,8 @@ describe("computeDropOutRateByWeek", () => {
     ];
     const result = computeDropOutRateByWeek(rows, ["2026-11-01", "2026-11-08"]);
     expect(result).toEqual([
-      { week_ending: "2026-11-01", value: 1 },
-      { week_ending: "2026-11-08", value: 0 },
+      { week_ending: "2026-11-01", value: 1, detail: "1 of 1" },
+      { week_ending: "2026-11-08", value: 0, detail: "0 of 1" },
     ]);
   });
 });

@@ -119,7 +119,7 @@ export const CLINICIAN_METRIC_FIELDS: ProviderField[] = [
     label: "Drop Out Rate",
     type: "percent",
     betterWhen: "lower",
-    sublabel: "% of this week's cancelling clients with no future booking on file",
+    sublabel: "% of this week's cancelling clients with no future booking on file - independent of \"Dealt with\" status",
   },
 ];
 
