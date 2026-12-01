@@ -193,6 +193,10 @@ export function WeeklyScorecardTable({
                         ) : (
                           <span className={color ? "font-medium" : "text-muted"} style={color ? { color } : undefined}>
                             {formatValue(value as number | null, field.type, field.decimals)}
+                            {/* Only drop_out_rate carries a sibling "_detail" string today (e.g. "4 of 13") -- showing the raw counts alongside the % so it's never mistaken for comparable to a differently-defined count like Unretained. */}
+                            {typeof w[section][`${field.key}_detail`] === "string" && (
+                              <span className="ml-1 font-normal text-muted">({w[section][`${field.key}_detail`] as string})</span>
+                            )}
                           </span>
                         )}
                       </td>

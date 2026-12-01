@@ -355,6 +355,8 @@ export async function getNotRebookedClientsFor(supabase: SupabaseClient, provide
 export interface DropOutRatePoint {
   week_ending: string;
   value: number | null;
+  /** "4 of 13" — the raw counts behind `value`, so the KPI Scorecard can show the percentage isn't being compared to some other count (e.g. Unretained) under a different definition. Null alongside a null value. */
+  detail: string | null;
 }
 
 /**
@@ -397,7 +399,7 @@ export function computeDropOutRateByWeek(rows: DropOutRateRow[], weeks: string[]
   return weeks.map((week_ending) => {
     const weekRows = rows.filter((r) => r.week_ending === week_ending);
     const clients = new Set(weekRows.map((r) => r.client));
-    if (clients.size === 0) return { week_ending, value: null };
+    if (clients.size === 0) return { week_ending, value: null, detail: null };
     // A client "dropped out" only if NONE of their rows this week show a
     // future booking -- the real bug: building this set from "any row with
     // next_booking === null" instead counted a client as dropped out even
@@ -406,7 +408,7 @@ export function computeDropOutRateByWeek(rows: DropOutRateRow[], weeks: string[]
     // with a mixed outcome.
     const hasBooking = new Set(weekRows.filter((r) => r.next_booking !== null).map((r) => r.client));
     const droppedOut = [...clients].filter((c) => !hasBooking.has(c));
-    return { week_ending, value: droppedOut.length / clients.size };
+    return { week_ending, value: droppedOut.length / clients.size, detail: `${droppedOut.length} of ${clients.size}` };
   });
 }
 
