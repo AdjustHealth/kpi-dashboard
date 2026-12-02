@@ -1,7 +1,7 @@
 import { PageHeader } from "@/components/nav/PageHeader";
 import { MembersTable } from "@/components/programTracker/MembersTable";
 import { createProgramTrackerAdminClient } from "@/lib/programTracker/supabaseAdmin";
-import { calcDueStatus, holdEndOf } from "@/lib/programTracker/date";
+import { calcDueStatus, holdEndOf, effectiveStatus } from "@/lib/programTracker/date";
 import { Member } from "@/lib/programTracker/types";
 import { requireSection } from "@/lib/auth/access";
 
@@ -18,7 +18,7 @@ export default async function GymAllMembersPage() {
     error = { message: e instanceof Error ? e.message : "Unknown error" };
   }
 
-  const members: Member[] = ((data ?? []) as Member[]).map((m) => ({ ...m, due_status: calcDueStatus(m.next_due, m.status, holdEndOf(m)) }));
+  const members: Member[] = ((data ?? []) as Member[]).map((m) => ({ ...m, due_status: calcDueStatus(m.next_due, effectiveStatus(m), holdEndOf(m)) }));
 
   return (
     <>

@@ -51,6 +51,26 @@ export function holdEndOf(m: { hold_start?: string | null; hold_weeks?: number |
   return m?.hold_start && m?.hold_weeks ? addWeeks(m.hold_start, m.hold_weeks) : null;
 }
 
+/**
+ * A hold scheduled to start in the future (e.g. set up in advance for a
+ * trip starting next month) doesn't take effect until that date actually
+ * arrives — until then the member is still genuinely training and should
+ * read as Active everywhere (counts, the Status column, due-date math),
+ * not Hold. The stored `status` field is set in advance on purpose (so
+ * staff don't have to remember to come back and flip it later) — this is
+ * what every display/count/due-status calculation should treat as true
+ * right now, never the raw stored value directly.
+ */
+export function effectiveStatus(m: { status: string | null; hold_start?: string | null }): string | null {
+  if (m.status === "Hold" && m.hold_start) {
+    const t = todayInClinicTz();
+    t.setHours(0, 0, 0, 0);
+    const start = new Date(m.hold_start + "T00:00:00");
+    if (start > t) return "Active";
+  }
+  return m.status;
+}
+
 export type DueStatus = "" | "OVERDUE" | "Due this week" | "Upcoming" | "On hold" | "Hold overdue" | "Hold ending soon";
 
 /** The coming Monday, at midnight — see daysUntilNextMonday. Block/hold due

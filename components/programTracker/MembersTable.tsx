@@ -6,7 +6,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/Field";
 import { ColorKpiTile, KPI_ICON_PATHS } from "@/components/ui/ColorKpiTile";
 import { Member } from "@/lib/programTracker/types";
-import { fmtDate, holdEndOf } from "@/lib/programTracker/date";
+import { fmtDate, holdEndOf, effectiveStatus } from "@/lib/programTracker/date";
 import { MemberModal } from "@/components/programTracker/MemberModal";
 import { CoachBadge, TypeBadge, dueStatusTone } from "@/components/programTracker/badges";
 
@@ -64,8 +64,8 @@ export function MembersTable({ initialMembers, coach }: { initialMembers: Member
    * does everywhere else in the app. */
   const summary = useMemo(
     () => ({
-      active: members.filter((m) => m.status === "Active").length,
-      onHold: members.filter((m) => m.status === "Hold").length,
+      active: members.filter((m) => effectiveStatus(m) === "Active").length,
+      onHold: members.filter((m) => effectiveStatus(m) === "Hold").length,
       overdue: members.filter((m) => m.due_status === "OVERDUE" || m.due_status === "Hold overdue").length,
       dueThisWeek: members.filter((m) => m.due_status === "Due this week" || m.due_status === "Hold ending soon").length,
     }),
@@ -181,7 +181,7 @@ export function MembersTable({ initialMembers, coach }: { initialMembers: Member
               </tr>
             )}
             {rows.map((m) => {
-              const isHold = m.status === "Hold";
+              const isHold = effectiveStatus(m) === "Hold";
               const cellDate = isHold ? holdEndOf(m) : m.next_due;
               return (
                 <tr
@@ -197,7 +197,7 @@ export function MembersTable({ initialMembers, coach }: { initialMembers: Member
                   <td className="px-4 py-3">
                     <TypeBadge type={m.type} />
                   </td>
-                  <td className="px-4 py-3 text-muted">{m.status || "—"}</td>
+                  <td className="px-4 py-3 text-muted">{effectiveStatus(m) || "—"}</td>
                   <td className="px-4 py-3 text-muted">{fmtDate(cellDate)}</td>
                   <td className="px-4 py-3">
                     <Badge tone={dueStatusTone(m.due_status)}>{m.due_status || "—"}</Badge>

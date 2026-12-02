@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createProgramTrackerAdminClient } from "@/lib/programTracker/supabaseAdmin";
 import { requireSection } from "@/lib/requireLogin";
-import { addWeeks, calcDueStatus, nextMonday } from "@/lib/programTracker/date";
+import { addWeeks, calcDueStatus, nextMonday, effectiveStatus } from "@/lib/programTracker/date";
 import { Member } from "@/lib/programTracker/types";
 
 /** Archives the current block, then rolls block_start to next Monday and next_due forward — same as the Program Tracker's own "✓ Done" button. */
@@ -18,7 +18,7 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
   const weeks = m.block_weeks || 4;
   const newStart = nextMonday();
   const newNextDue = addWeeks(newStart, weeks);
-  const newDueStatus = calcDueStatus(newNextDue, m.status, null);
+  const newDueStatus = calcDueStatus(newNextDue, effectiveStatus(m), null);
 
   const { error: archiveError } = await supabase.from("archive").insert({
     member_id: m.id,

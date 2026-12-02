@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calcDueStatus, holdEndOf } from "@/lib/programTracker/date";
+import { calcDueStatus, effectiveStatus, holdEndOf } from "@/lib/programTracker/date";
 import { todayInClinicTz } from "@/lib/week";
 
 describe("calcDueStatus", () => {
@@ -56,6 +56,34 @@ describe("calcDueStatus", () => {
 
   it("On hold when the hold's end date falls after the coming Monday", () => {
     expect(calcDueStatus(null, "Hold", daysFromNow(daysToNextMonday + 1))).toBe("On hold");
+  });
+});
+
+describe("effectiveStatus", () => {
+  const today = todayInClinicTz();
+  today.setHours(0, 0, 0, 0);
+  const iso = (d: Date) => d.toISOString().slice(0, 10);
+  const daysFromNow = (n: number) => {
+    const d = new Date(today);
+    d.setDate(d.getDate() + n);
+    return iso(d);
+  };
+
+  it("passes through Active unchanged", () => {
+    expect(effectiveStatus({ status: "Active", hold_start: null })).toBe("Active");
+  });
+
+  it("passes through a Hold that has already started", () => {
+    expect(effectiveStatus({ status: "Hold", hold_start: daysFromNow(-1) })).toBe("Hold");
+    expect(effectiveStatus({ status: "Hold", hold_start: daysFromNow(0) })).toBe("Hold");
+  });
+
+  it("reads as Active when the hold is scheduled to start in the future", () => {
+    expect(effectiveStatus({ status: "Hold", hold_start: daysFromNow(1) })).toBe("Active");
+  });
+
+  it("passes through Hold with no hold_start set", () => {
+    expect(effectiveStatus({ status: "Hold", hold_start: null })).toBe("Hold");
   });
 });
 

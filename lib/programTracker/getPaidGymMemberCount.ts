@@ -1,4 +1,5 @@
 import { createProgramTrackerAdminClient } from "./supabaseAdmin";
+import { effectiveStatus } from "./date";
 import { Member, PROGRAM_TRACKER_PAID_TYPES, normType } from "./types";
 
 /**
@@ -14,10 +15,10 @@ import { Member, PROGRAM_TRACKER_PAID_TYPES, normType } from "./types";
 export async function getPaidGymMemberCount(): Promise<number | null> {
   try {
     const trackerSupabase = createProgramTrackerAdminClient();
-    const { data, error } = await trackerSupabase.from("members").select("status, type");
+    const { data, error } = await trackerSupabase.from("members").select("status, type, hold_start");
     if (error) return null;
-    const members = (data ?? []) as Pick<Member, "status" | "type">[];
-    return members.filter((m) => m.status === "Active" && PROGRAM_TRACKER_PAID_TYPES.includes(normType(m.type))).length;
+    const members = (data ?? []) as Pick<Member, "status" | "type" | "hold_start">[];
+    return members.filter((m) => effectiveStatus(m) === "Active" && PROGRAM_TRACKER_PAID_TYPES.includes(normType(m.type))).length;
   } catch {
     return null;
   }

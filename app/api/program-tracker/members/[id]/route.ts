@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createProgramTrackerAdminClient } from "@/lib/programTracker/supabaseAdmin";
 import { requireSection } from "@/lib/requireLogin";
-import { addWeeks, calcDueStatus, holdEndOf } from "@/lib/programTracker/date";
+import { addWeeks, calcDueStatus, holdEndOf, effectiveStatus } from "@/lib/programTracker/date";
 import { MemberInput } from "@/lib/programTracker/types";
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -16,7 +16,11 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   const nextDue = body.block_start ? addWeeks(body.block_start, weeks) : null;
   const holdStart = body.status === "Hold" ? body.hold_start : null;
   const holdWeeks = body.status === "Hold" ? body.hold_weeks : null;
-  const dueStatus = calcDueStatus(nextDue, body.status, holdEndOf({ hold_start: holdStart, hold_weeks: holdWeeks }));
+  const dueStatus = calcDueStatus(
+    nextDue,
+    effectiveStatus({ status: body.status, hold_start: holdStart }),
+    holdEndOf({ hold_start: holdStart, hold_weeks: holdWeeks })
+  );
 
   const supabase = createProgramTrackerAdminClient();
   const { data, error } = await supabase
