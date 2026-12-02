@@ -323,10 +323,10 @@ export default async function ClinicHealthPage({
           <AdminTeamTable rows={adminTeam} targets={roleTargets.admin ?? {}} />
         </div>
 
-        {newClientsByProvider.length > 0 && (
-          <div>
-            <h2 className="mb-3 text-sm font-semibold text-foreground">New Clients This Week - by Provider</h2>
-            <Card>
+        <div>
+          <h2 className="mb-3 text-sm font-semibold text-foreground">New Clients This Week - by Provider</h2>
+          <Card>
+            {newClientsByProvider.length > 0 ? (
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {newClientsByProvider.map((p) => (
                   <div key={p.providerName}>
@@ -341,9 +341,16 @@ export default async function ClinicHealthPage({
                   </div>
                 ))}
               </div>
-            </Card>
-          </div>
-        )}
+            ) : (
+              // Never silently disappears -- this was the last section on
+              // the page, and vanishing entirely on a week with no new
+              // clients made the page end right after Admin Team with
+              // nothing to scroll to, which looked exactly like a stuck/
+              // broken scroll rather than "that's the whole page".
+              <p className="text-xs text-muted">No new clients recorded this week.</p>
+            )}
+          </Card>
+        </div>
       </div>
     </>
   );
