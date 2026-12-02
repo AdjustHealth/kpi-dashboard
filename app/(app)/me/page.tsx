@@ -4,7 +4,7 @@ import { myProvider, getMyProviderHistory, getMyMeetingNotes } from "@/lib/provi
 import { getRoleTargets } from "@/lib/clinicData";
 import { coachNameForUser } from "@/lib/programTracker/coach";
 import { createProgramTrackerAdminClient } from "@/lib/programTracker/supabaseAdmin";
-import { calcDueStatus, holdEndOf } from "@/lib/programTracker/date";
+import { calcDueStatus, holdEndOf, effectiveStatus } from "@/lib/programTracker/date";
 import { Member } from "@/lib/programTracker/types";
 import { MyStatsCharts } from "@/components/me/MyStatsCharts";
 import { MyGoalsCard } from "@/components/me/MyGoalsCard";
@@ -106,10 +106,10 @@ export default async function MyDashboardPage({ searchParams }: { searchParams: 
     if (error) {
       gymError = error.message;
     } else {
-      const members: Member[] = ((data ?? []) as Member[]).map((m) => ({ ...m, due_status: calcDueStatus(m.next_due, m.status, holdEndOf(m)) }));
+      const members: Member[] = ((data ?? []) as Member[]).map((m) => ({ ...m, due_status: calcDueStatus(m.next_due, effectiveStatus(m), holdEndOf(m)) }));
       gymCounts = {
-        active: members.filter((m) => m.status === "Active").length,
-        onHold: members.filter((m) => m.status === "Hold").length,
+        active: members.filter((m) => effectiveStatus(m) === "Active").length,
+        onHold: members.filter((m) => effectiveStatus(m) === "Hold").length,
         overdue: members.filter((m) => m.due_status === "OVERDUE" || m.due_status === "Hold overdue").length,
         dueThisWeek: members.filter((m) => m.due_status === "Due this week" || m.due_status === "Hold ending soon").length,
       };

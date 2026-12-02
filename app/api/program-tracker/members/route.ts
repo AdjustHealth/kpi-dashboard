@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createProgramTrackerAdminClient } from "@/lib/programTracker/supabaseAdmin";
 import { requireSection } from "@/lib/requireLogin";
-import { addWeeks, calcDueStatus, holdEndOf } from "@/lib/programTracker/date";
+import { addWeeks, calcDueStatus, holdEndOf, effectiveStatus } from "@/lib/programTracker/date";
 import { Member, MemberInput } from "@/lib/programTracker/types";
 
 export async function GET(request: NextRequest) {
@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
   // the moment time passes without anyone re-saving the row.
   const members: Member[] = ((data ?? []) as Member[]).map((m) => ({
     ...m,
-    due_status: calcDueStatus(m.next_due, m.status, holdEndOf(m)),
+    due_status: calcDueStatus(m.next_due, effectiveStatus(m), holdEndOf(m)),
   }));
 
   return NextResponse.json({ data: members });
@@ -37,7 +37,11 @@ export async function POST(request: NextRequest) {
   const computedNextDue = body.block_start ? addWeeks(body.block_start, weeks) : null;
   const holdStart = body.status === "Hold" ? body.hold_start : null;
   const holdWeeks = body.status === "Hold" ? body.hold_weeks : null;
-  const dueStatus = calcDueStatus(computedNextDue, body.status, holdEndOf({ hold_start: holdStart, hold_weeks: holdWeeks }));
+  const dueStatus = calcDueStatus(
+    computedNextDue,
+    effectiveStatus({ status: body.status, hold_start: holdStart }),
+    holdEndOf({ hold_start: holdStart, hold_weeks: holdWeeks })
+  );
 
   const supabase = createProgramTrackerAdminClient();
   const { data, error } = await supabase

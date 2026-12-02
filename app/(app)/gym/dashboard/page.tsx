@@ -2,7 +2,7 @@ import { PageHeader } from "@/components/nav/PageHeader";
 import { CoachBadge } from "@/components/programTracker/badges";
 import { ColorKpiTile, KPI_ICON_PATHS } from "@/components/ui/ColorKpiTile";
 import { createProgramTrackerAdminClient } from "@/lib/programTracker/supabaseAdmin";
-import { calcDueStatus, holdEndOf } from "@/lib/programTracker/date";
+import { calcDueStatus, holdEndOf, effectiveStatus } from "@/lib/programTracker/date";
 import { Member, PROGRAM_TRACKER_COACHES, PROGRAM_TRACKER_PAID_TYPES, PROGRAM_TRACKER_TYPES, normType } from "@/lib/programTracker/types";
 import { requireSection } from "@/lib/auth/access";
 
@@ -30,9 +30,9 @@ export default async function GymDashboardPage() {
     );
   }
 
-  const members: Member[] = ((data ?? []) as Member[]).map((m) => ({ ...m, due_status: calcDueStatus(m.next_due, m.status, holdEndOf(m)) }));
-  const active = members.filter((m) => m.status === "Active");
-  const onHold = members.filter((m) => m.status === "Hold");
+  const members: Member[] = ((data ?? []) as Member[]).map((m) => ({ ...m, due_status: calcDueStatus(m.next_due, effectiveStatus(m), holdEndOf(m)) }));
+  const active = members.filter((m) => effectiveStatus(m) === "Active");
+  const onHold = members.filter((m) => effectiveStatus(m) === "Hold");
   const overdue = members.filter((m) => m.due_status === "OVERDUE" || m.due_status === "Hold overdue");
   const dueWeek = members.filter((m) => m.due_status === "Due this week" || m.due_status === "Hold ending soon");
   const totalPaid = active.filter((m) => PROGRAM_TRACKER_PAID_TYPES.includes(normType(m.type))).length;
