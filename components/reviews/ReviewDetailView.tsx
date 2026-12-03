@@ -14,6 +14,7 @@ import { computeSpecialtyCalcMetrics } from "@/lib/providerCalc";
 import { formatValue } from "@/lib/format";
 import { formatWeekLabel } from "@/lib/week";
 import { useBatchedAutosave } from "@/lib/useBatchedAutosave";
+import { useRealtimeReview } from "@/lib/useRealtimeReview";
 import { ROLLING_WINDOWS } from "@/lib/performanceReview";
 import { metricFieldsForRole, kpaGroupsForRole, KPA_RATING_LABELS, KPA_RATINGS, KpaRating } from "@/lib/providerSchema";
 import { Provider } from "@/lib/types";
@@ -96,6 +97,41 @@ export function ReviewDetailView({
     });
     if (!res.ok) throw new Error("save failed");
   });
+
+  // Lets whoever else has this review open at the same time (e.g. the
+  // director and the provider both filling it in together) see each
+  // other's saves live instead of one overwriting the other's work on the
+  // next autosave — see useRealtimeReview for why fields are left alone
+  // while this browser has them focused.
+  const { markActive, markInactive } = useRealtimeReview(review.id, (remote) => {
+    if ("reviewer" in remote) setReviewer((remote.reviewer as string) ?? "");
+    if ("review_date" in remote) setReviewDate(remote.review_date as string);
+    if ("goals_reflection" in remote) {
+      setGoalsReflection((remote.goals_reflection as GoalReflection[] | undefined ?? []).map((g) => ({ ...g, note: g.note ?? "" })));
+    }
+    if ("proud_of" in remote) setProudOf(pad3(remote.proud_of as string[] | undefined, ""));
+    if ("areas_for_growth" in remote) setAreasForGrowth(pad3(remote.areas_for_growth as string[] | undefined, ""));
+    if ("other_notes" in remote) setOtherNotes((remote.other_notes as string) ?? "");
+    if ("new_goals" in remote) {
+      const ng = remote.new_goals as NewGoals | undefined;
+      setNewGoals({
+        short_term: pad3(ng?.short_term, { text: "", how: "" }),
+        long_term: pad3(ng?.long_term, { text: "", how: "" }),
+      });
+    }
+    if ("kpa_rollups" in remote) setKpaRollups((remote.kpa_rollups as typeof kpaRollups) ?? {});
+    if ("window_override" in remote) setWindowOverride((remote.window_override as "6mth" | "1yr" | null) ?? null);
+    if ("kpi_notes" in remote) setKpiNotes((remote.kpi_notes as Record<string, string>) ?? {});
+    if ("kpa_notes" in remote) setKpaNotes((remote.kpa_notes as Record<string, string>) ?? {});
+    if ("bonus_summary" in remote) setBonusSummary((remote.bonus_summary as Record<string, unknown>) ?? {});
+    if ("completed_at" in remote) setCompletedAt((remote.completed_at as string | null) ?? null);
+  });
+  function fieldFocusHandlers(key: string) {
+    return {
+      onFocus: () => markActive(key),
+      onBlur: () => markInactive(key),
+    };
+  }
 
   async function completeReview() {
     await flush();
@@ -215,6 +251,7 @@ export function ReviewDetailView({
                 setReviewDate(e.target.value);
                 set("review_date", e.target.value);
               }}
+              {...fieldFocusHandlers("review_date")}
               className="rounded-md border border-border bg-surface-raised px-2 py-1 text-sm text-foreground"
             />
           </span>
@@ -227,6 +264,7 @@ export function ReviewDetailView({
                 setReviewer(e.target.value);
                 set("reviewer", e.target.value);
               }}
+              {...fieldFocusHandlers("reviewer")}
               className="w-32 rounded-md border border-border bg-surface-raised px-2 py-1 text-sm text-foreground"
             />
           </span>
@@ -322,6 +360,7 @@ export function ReviewDetailView({
                           setGoalsReflection(next);
                           set("goals_reflection", next);
                         }}
+                        {...fieldFocusHandlers("goals_reflection")}
                       />
                     </td>
                   </tr>
@@ -407,6 +446,7 @@ export function ReviewDetailView({
                 <Input
                   value={kpaNotes[field.key] ?? ""}
                   onChange={(e) => updateKpaNote(field.key, e.target.value)}
+                  {...fieldFocusHandlers("kpa_notes")}
                   className="text-xs"
                 />
               </div>
@@ -492,6 +532,7 @@ export function ReviewDetailView({
                       <Input
                         value={kpiNotes[field.key] ?? ""}
                         onChange={(e) => updateKpiNote(field.key, e.target.value)}
+                        {...fieldFocusHandlers("kpi_notes")}
                         className="text-xs"
                       />
                     </td>
@@ -579,6 +620,7 @@ export function ReviewDetailView({
                         <Input
                           value={kpiNotes[field.key] ?? ""}
                             onChange={(e) => updateKpiNote(field.key, e.target.value)}
+                          {...fieldFocusHandlers("kpi_notes")}
                           className="text-xs"
                         />
                       </td>
@@ -694,6 +736,7 @@ export function ReviewDetailView({
                 <select
                   value={(bonusSummary.achieved as string) ?? ""}
                   onChange={(e) => updateBonusSummary({ achieved: e.target.value || null })}
+                  {...fieldFocusHandlers("bonus_summary")}
                   className="rounded-lg border border-border bg-surface-raised px-3 py-2 text-sm text-foreground"
                 >
                   <option value="">Not decided yet</option>
@@ -707,6 +750,7 @@ export function ReviewDetailView({
                   value={(bonusSummary.notes as string) ?? ""}
                   placeholder="Notes on the bonus decision..."
                   onChange={(e) => updateBonusSummary({ notes: e.target.value })}
+                  {...fieldFocusHandlers("bonus_summary")}
                 />
               </div>
             </div>
@@ -726,6 +770,7 @@ export function ReviewDetailView({
                 setProudOf(next);
                 set("proud_of", next);
               }}
+              {...fieldFocusHandlers("proud_of")}
             />
           ))}
         </div>
@@ -743,6 +788,7 @@ export function ReviewDetailView({
                 setAreasForGrowth(next);
                 set("areas_for_growth", next);
               }}
+              {...fieldFocusHandlers("areas_for_growth")}
             />
           ))}
         </div>
@@ -769,6 +815,7 @@ export function ReviewDetailView({
                       setNewGoals(next);
                       set("new_goals", next);
                     }}
+                    {...fieldFocusHandlers("new_goals")}
                   />
                   <Input
                     value={g.how}
@@ -779,6 +826,7 @@ export function ReviewDetailView({
                       setNewGoals(next);
                       set("new_goals", next);
                     }}
+                    {...fieldFocusHandlers("new_goals")}
                   />
                 </div>
               ))}
@@ -795,6 +843,7 @@ export function ReviewDetailView({
             setOtherNotes(e.target.value);
             set("other_notes", e.target.value);
           }}
+          {...fieldFocusHandlers("other_notes")}
         />
       </Card>
 
