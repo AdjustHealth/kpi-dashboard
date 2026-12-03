@@ -518,6 +518,7 @@ Client,Last Booking,Provider,Booking Type,Location,Payment Type,Case,Case Status
 Abbi Golightly,24/08/2026 - 15 days ago,Tayla Cattanach,EPC Initial 60 min 10960,Adjust Physiotherapy,Medicare,Medicare 2026,Active,0481 266 163,abbi@example.com,80583
 Geraldine Agurto,27/08/2026 - 12 days ago,Imogen O'Neill,Pre-Employment Assessment Non-Attendance,Adjust Physiotherapy,Village Road Show Theme Parks Pty Ltd,Village - Pre-Employment,Active,0450 204 767,geraldine@example.com,81063
 Closed Case Client,25/08/2026 - 14 days ago,Wilson Page,Private Subs 505,Adjust Physiotherapy,Private,Private - Physio,Discharged,0400 000 000,closed@example.com,1
+Gym Client,26/08/2026 - 13 days ago,Tayla Cattanach,Gym Supervision,Adjust Physiotherapy,Private,Gym Supervision,Active,0400 000 021,gym@example.com,2
 
 `;
 
@@ -543,6 +544,11 @@ Closed Case Client,25/08/2026 - 14 days ago,Wilson Page,Private Subs 505,Adjust 
   it("excludes non-Active cases — a properly discharged/closed client having no future booking is expected, not a drop-out", () => {
     const result = parseLastAttendancesReport(LAST_ATTENDANCES_CSV);
     expect(result.rows.find((r) => r.client === "Closed Case Client")).toBeUndefined();
+  });
+
+  it("excludes Gym Supervision cases — a recurring class, not a clinical case, so it structurally never has a 'future booking' on file and shouldn't surface on the coach's Unretained list", () => {
+    const result = parseLastAttendancesReport(LAST_ATTENDANCES_CSV);
+    expect(result.rows.find((r) => r.client === "Gym Client")).toBeUndefined();
   });
 });
 

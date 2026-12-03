@@ -682,11 +682,19 @@ function toIsoDate(date: Date | null): string | null {
  * can't: a client who attended a real appointment (no cancellation involved
  * at all — e.g. one provider handing a client to another, who then never
  * books again) and simply never comes back. There's no cancellation note to
- * exclude pre-employment/corporate-screening or non-Active cases the way
- * isCancellationExcludedFromStats does, so this filters directly on Case
- * (same CORPORATE_SCREENING_PATTERN) and Case Status (only "Active" — a
- * properly discharged/closed case having no future booking is the expected,
- * intentional outcome, not something to flag).
+ * exclude pre-employment/corporate-screening, gym supervision, or non-Active
+ * cases the way isCancellationExcludedFromStats does, so this filters
+ * directly on Case (same CORPORATE_SCREENING_PATTERN and
+ * GYM_SUPERVISION_PATTERN) and Case Status (only "Active" — a properly
+ * discharged/closed case having no future booking is the expected,
+ * intentional outcome, not something to flag). Gym supervision especially
+ * needs this: those sessions book under the supervising coach's own
+ * provider name, and being a recurring class rather than a clinical
+ * progression, a supervision client structurally never has a clinical
+ * "future booking" on file — exactly what this report flags, for every
+ * coach, every week, with nothing to actually follow up on (confirmed
+ * against Tayla Cattanach's real Unretained list surfacing her gym
+ * supervision cases this way).
  */
 export interface LastAttendancesReportResult {
   rows: {
@@ -713,6 +721,7 @@ export function parseLastAttendancesReport(text: string): LastAttendancesReportR
     const caseStatus = (r["Case Status"] ?? "").trim();
     if (caseStatus.toLowerCase() !== "active") continue;
     if (CORPORATE_SCREENING_PATTERN.test(caseName ?? "")) continue;
+    if (GYM_SUPERVISION_PATTERN.test(caseName ?? "")) continue;
 
     // "Last Booking" reads "24/08/2026 - 15 days ago" — only the date part
     // before " - " is a real date field; the "days ago" is relative to
