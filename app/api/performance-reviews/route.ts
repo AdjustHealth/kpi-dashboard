@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { computeKpiRollups, computeKpaRollups, WeeklyRow } from "@/lib/performanceReview";
 import { metricFieldsForRole, kpaGroupsForRole, ProviderRole } from "@/lib/providerSchema";
-import { weeklyBaseTarget, cumulativeTurnoverSeries, turnoverPacingPct, computeSpecialtyCalcMetrics } from "@/lib/providerCalc";
+import { weeklyBaseTarget, cumulativeTurnoverSeries, turnoverPacingPct, computeSpecialtyCalcMetrics, turnoverWithAddition } from "@/lib/providerCalc";
 import { getDropOutRateHistory } from "@/lib/clinicData";
 import { Goal, SpecialtyMetricDef } from "@/lib/types";
 
@@ -20,7 +20,11 @@ function computeBonusSummary(
 
   const seniorSince = typeof targets.senior_since === "string" ? targets.senior_since : null;
   const bonusRows = seniorSince ? rows.filter((r) => r.week_ending >= seniorSince) : rows;
-  const weeklyTurnover = bonusRows.map((r) => (typeof r.metrics.turnover === "number" ? (r.metrics.turnover as number) : null));
+  const rawWeeklyTurnover = bonusRows.map((r) => (typeof r.metrics.turnover === "number" ? (r.metrics.turnover as number) : null));
+  const weeklyTurnover = turnoverWithAddition(
+    rawWeeklyTurnover,
+    typeof targets.weekly_turnover_addition === "number" ? (targets.weekly_turnover_addition as number) : undefined
+  );
   const cumTO = cumulativeTurnoverSeries(weeklyTurnover);
   const base = weeklyBaseTarget(targets as never);
   const baseTargetCumulative = base !== null ? base * weeklyTurnover.length : null;

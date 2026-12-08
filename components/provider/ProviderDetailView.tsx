@@ -16,7 +16,7 @@ import { SeniorHeroSummary } from "@/components/provider/SeniorHeroSummary";
 import { GoalsCard } from "@/components/provider/GoalsCard";
 import { COMPLIANCE_FIELDS, metricFieldsForRole, kpaGroupsForRole, multiDiscKeysForRole, ProviderMeetingNotes } from "@/lib/providerSchema";
 import { getEffectiveTargets } from "@/lib/defaultTargets";
-import { computeSpecialtyCalcMetrics } from "@/lib/providerCalc";
+import { computeSpecialtyCalcMetrics, turnoverWithAddition } from "@/lib/providerCalc";
 import { Provider } from "@/lib/types";
 import { ClinicWeekRow } from "@/lib/clinicData";
 
@@ -84,7 +84,11 @@ export function ProviderDetailView({
   const newPatientNames = currentMetrics.new_patient_names;
 
   if (variant === "senior") {
-    const weeklyTurnover = bonusHistory.map((h) => (typeof h.metrics.turnover === "number" ? h.metrics.turnover : null));
+    const rawWeeklyTurnover = bonusHistory.map((h) => (typeof h.metrics.turnover === "number" ? h.metrics.turnover : null));
+    const weeklyTurnover = turnoverWithAddition(
+      rawWeeklyTurnover,
+      typeof provider.targets.weekly_turnover_addition === "number" ? provider.targets.weekly_turnover_addition : undefined
+    );
     const bonusMetricKey = typeof provider.targets.bonus_metric_key === "string" ? provider.targets.bonus_metric_key : null;
     // A calc-source specialty metric (e.g. Marcio's Headache Total = Init + Sub)
     // is never itself written to provider_weekly.metrics — only its manual

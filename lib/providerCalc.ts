@@ -30,6 +30,19 @@ export interface ProviderTargets {
   bonus_tiers?: BonusTiers;
   /** Week-ending date (YYYY-MM-DD) this provider started as a senior physio — cumulative turnover only counts weeks from here forward. */
   senior_since?: string;
+  /**
+   * A flat dollar amount to add to every week's turnover for the Bonus &
+   * Growth tracker, on top of whatever's typed into the weekly KPI
+   * Scorecard — recurring revenue that never shows up in that raw number
+   * at all (e.g. Sam Johnston's gym supervision sessions: $109/hr x 2hrs
+   * = $218/week, starting the week he became senior). Deliberately never
+   * written back into the Scorecard's own stored metrics.turnover — that
+   * field is a direct, editable weekly input admin re-types from the
+   * Nookal billing report, and baking a standing addition into it would
+   * double it up the moment that cell's next edit re-saves the enriched
+   * number as if it were the raw one.
+   */
+  weekly_turnover_addition?: number;
   [key: string]: unknown;
 }
 
@@ -38,6 +51,19 @@ export function weeklyBaseTarget(targets: ProviderTargets): number | null {
   const { annual_turnover_target, working_weeks } = targets;
   if (!annual_turnover_target || !working_weeks) return null;
   return annual_turnover_target / working_weeks;
+}
+
+/**
+ * Applies a provider's weekly_turnover_addition (see ProviderTargets) on
+ * top of their raw weekly turnover, for every week the caller passes in —
+ * the caller is responsible for already having scoped that list to
+ * senior_since onward. A week with no turnover entered still gets the
+ * addition on its own (it's real recurring revenue regardless of whether
+ * that week's other billing was ever typed in), rather than staying null.
+ */
+export function turnoverWithAddition(weeklyTurnover: (number | null)[], addition: number | undefined): (number | null)[] {
+  if (!addition) return weeklyTurnover;
+  return weeklyTurnover.map((v) => (v === null ? addition : v + addition));
 }
 
 /** Running cumulative sum of weekly turnover, oldest first (missing weeks contribute 0). */
