@@ -87,7 +87,9 @@ export function ProviderDetailView({
     const rawWeeklyTurnover = bonusHistory.map((h) => (typeof h.metrics.turnover === "number" ? h.metrics.turnover : null));
     const weeklyTurnover = turnoverWithAddition(
       rawWeeklyTurnover,
-      typeof provider.targets.weekly_turnover_addition === "number" ? provider.targets.weekly_turnover_addition : undefined
+      bonusHistory.map((h) => h.week_ending),
+      typeof provider.targets.weekly_turnover_addition === "number" ? provider.targets.weekly_turnover_addition : undefined,
+      provider.targets.weekly_turnover_one_off as Record<string, number> | undefined
     );
     const bonusMetricKey = typeof provider.targets.bonus_metric_key === "string" ? provider.targets.bonus_metric_key : null;
     // A calc-source specialty metric (e.g. Marcio's Headache Total = Init + Sub)

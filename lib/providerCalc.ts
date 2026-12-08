@@ -43,6 +43,15 @@ export interface ProviderTargets {
    * number as if it were the raw one.
    */
   weekly_turnover_addition?: number;
+  /**
+   * One-off extra dollar amounts for specific weeks, keyed by week_ending
+   * (YYYY-MM-DD), stacked on top of weekly_turnover_addition for that week
+   * only — e.g. Sam Johnston covering an extra 2hrs of gym supervision one
+   * particular week ($218 on top of his standing $218). Never touches any
+   * other week, and never written back into the Scorecard's own stored
+   * metrics.turnover, same reasoning as weekly_turnover_addition above.
+   */
+  weekly_turnover_one_off?: Record<string, number>;
   [key: string]: unknown;
 }
 
@@ -54,16 +63,27 @@ export function weeklyBaseTarget(targets: ProviderTargets): number | null {
 }
 
 /**
- * Applies a provider's weekly_turnover_addition (see ProviderTargets) on
- * top of their raw weekly turnover, for every week the caller passes in —
- * the caller is responsible for already having scoped that list to
- * senior_since onward. A week with no turnover entered still gets the
- * addition on its own (it's real recurring revenue regardless of whether
- * that week's other billing was ever typed in), rather than staying null.
+ * Applies a provider's weekly_turnover_addition and any weekly_turnover_
+ * one_off (see ProviderTargets) on top of their raw weekly turnover, for
+ * every week the caller passes in — the caller is responsible for already
+ * having scoped that list to senior_since onward. `weekEndings` must line
+ * up 1:1 with `weeklyTurnover` (same week, same index) so a one-off can be
+ * matched to its exact week. A week with no turnover entered still gets
+ * its addition/one-off on its own (it's real recurring/one-off revenue
+ * regardless of whether that week's other billing was ever typed in),
+ * rather than staying null.
  */
-export function turnoverWithAddition(weeklyTurnover: (number | null)[], addition: number | undefined): (number | null)[] {
-  if (!addition) return weeklyTurnover;
-  return weeklyTurnover.map((v) => (v === null ? addition : v + addition));
+export function turnoverWithAddition(
+  weeklyTurnover: (number | null)[],
+  weekEndings: string[],
+  addition: number | undefined,
+  oneOffs?: Record<string, number>
+): (number | null)[] {
+  return weeklyTurnover.map((v, i) => {
+    const extra = (addition ?? 0) + (oneOffs?.[weekEndings[i]] ?? 0);
+    if (!extra) return v;
+    return v === null ? extra : v + extra;
+  });
 }
 
 /** Running cumulative sum of weekly turnover, oldest first (missing weeks contribute 0). */

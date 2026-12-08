@@ -23,7 +23,9 @@ function computeBonusSummary(
   const rawWeeklyTurnover = bonusRows.map((r) => (typeof r.metrics.turnover === "number" ? (r.metrics.turnover as number) : null));
   const weeklyTurnover = turnoverWithAddition(
     rawWeeklyTurnover,
-    typeof targets.weekly_turnover_addition === "number" ? (targets.weekly_turnover_addition as number) : undefined
+    bonusRows.map((r) => r.week_ending),
+    typeof targets.weekly_turnover_addition === "number" ? (targets.weekly_turnover_addition as number) : undefined,
+    targets.weekly_turnover_one_off as Record<string, number> | undefined
   );
   const cumTO = cumulativeTurnoverSeries(weeklyTurnover);
   const base = weeklyBaseTarget(targets as never);
