@@ -5,6 +5,7 @@ import {
   computeSpecialtyCalcMetrics,
   cumulativeTurnoverSeries,
   turnoverPacingPct,
+  turnoverWithAddition,
   weeklyBaseTarget,
 } from "@/lib/providerCalc";
 
@@ -58,6 +59,19 @@ describe("providerCalc — verified against the real spreadsheet", () => {
       headache_sub: 7,
     });
     expect(result).toEqual({ headache_total: 9 });
+  });
+
+  it("turnoverWithAddition adds a flat weekly amount onto every week (Sam Johnston: $109/hr x 2hrs gym supervision = $218/week)", () => {
+    expect(turnoverWithAddition(SAM_WEEKLY_TURNOVER, 218)).toEqual([4729.25, 4151.84]);
+  });
+
+  it("turnoverWithAddition turns a week with no turnover entered into the addition itself, not null — it's real recurring revenue regardless", () => {
+    expect(turnoverWithAddition([4511.25, null], 218)).toEqual([4729.25, 218]);
+  });
+
+  it("turnoverWithAddition is a no-op when the provider has no addition configured", () => {
+    expect(turnoverWithAddition(SAM_WEEKLY_TURNOVER, undefined)).toEqual(SAM_WEEKLY_TURNOVER);
+    expect(turnoverWithAddition(SAM_WEEKLY_TURNOVER, 0)).toEqual(SAM_WEEKLY_TURNOVER);
   });
 
   it("computeSpecialtyCalcMetrics keeps two unrelated specialties on one provider independent (Nick Baxter: hydro + vestibular)", () => {
