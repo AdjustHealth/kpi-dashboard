@@ -5,7 +5,9 @@ import { getProviderDetailData } from "@/lib/providerData";
 import { getClinicHistory, getRoleTargets, getNotRebookedClients, getDropOutRateHistory } from "@/lib/clinicData";
 import { createClient } from "@/lib/supabase/server";
 import { defaultWeekEnding, weeksBetween, TRACKING_START_WEEK_ENDING } from "@/lib/week";
-import { requireProviderRole } from "@/lib/auth/access";
+import { requireProviderRole, getAccessContext } from "@/lib/auth/access";
+import { getTrainingPlan } from "@/lib/trainingPlan";
+import { TrainingTopic } from "@/lib/trainingData";
 
 export default async function SeniorPhysioPage({
   params,
@@ -44,10 +46,18 @@ export default async function SeniorPhysioPage({
     },
     clinicHistory,
     roleTargets,
+    { data: trainingProvidersData },
+    { data: trainingTopicsData },
+    trainingPlanEntries,
+    { isDirector },
   ] = await Promise.all([
     getProviderDetailData(id, week, historyWeeks),
     getClinicHistory(week, historyWeeks),
     getRoleTargets(),
+    supabase.from("providers").select("id, name").eq("active", true).order("sort_order"),
+    supabase.from("training_topics").select("*"),
+    getTrainingPlan(week, week),
+    getAccessContext(),
   ]);
   if (!provider || provider.role !== "senior_physio") notFound();
   const [notRebookedClients, dropOutRateHistory] = await Promise.all([
@@ -82,6 +92,12 @@ export default async function SeniorPhysioPage({
         generalAgendaText={generalAgendaText}
         previousAgendaItems={previousAgendaItems}
         previousGeneralAgendaText={previousGeneralAgendaText}
+        trainingPlan={{
+          topics: (trainingTopicsData ?? []) as TrainingTopic[],
+          providers: (trainingProvidersData ?? []) as { id: string; name: string }[],
+          entries: trainingPlanEntries,
+          canEdit: isDirector,
+        }}
         variant="senior"
       />
     </>
