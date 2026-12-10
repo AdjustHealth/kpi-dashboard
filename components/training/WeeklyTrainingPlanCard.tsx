@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { Card } from "@/components/ui/Card";
-import { TRAINING_GROUPS, TrainingGroupId } from "@/lib/trainingGroup";
+import { TrainingGroupId } from "@/lib/trainingGroup";
 import { TrainingTopic } from "@/lib/trainingData";
-import { TrainingPlanEntry } from "@/lib/trainingPlan";
+import { TRAINING_PLAN_GROUPS, TrainingPlanEntry, TrainingPlanGroupId } from "@/lib/trainingPlan";
 import { formatWeekLabel } from "@/lib/week";
 import { TrainingPlanEntryRow } from "@/components/training/TrainingPlanEntryRow";
 import { AddTrainingPlanEntryForm } from "@/components/training/AddTrainingPlanEntryForm";
@@ -36,7 +36,7 @@ export function WeeklyTrainingPlanCard({
 }) {
   const topicsByGroup = new Map<TrainingGroupId, TrainingTopic[]>();
   for (const t of topics) topicsByGroup.set(t.training_group, [...(topicsByGroup.get(t.training_group) ?? []), t]);
-  const entriesByGroup = new Map<TrainingGroupId, TrainingPlanEntry[]>();
+  const entriesByGroup = new Map<TrainingPlanGroupId, TrainingPlanEntry[]>();
   for (const e of entries) entriesByGroup.set(e.training_group, [...(entriesByGroup.get(e.training_group) ?? []), e]);
 
   return (
@@ -51,9 +51,9 @@ export function WeeklyTrainingPlanCard({
       }
     >
       <div className="flex flex-col gap-3">
-        {TRAINING_GROUPS.map((group) => {
+        {TRAINING_PLAN_GROUPS.map((group) => {
           const groupEntries = entriesByGroup.get(group.id) ?? [];
-          const groupTopics = topicsByGroup.get(group.id) ?? [];
+          const groupTopics = topicsByGroup.get(group.topicGroup) ?? [];
           return (
             <div key={group.id} className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:gap-3">
               <div className="w-36 flex-none pt-2 text-xs font-semibold uppercase tracking-wide text-muted">{group.label}</div>
