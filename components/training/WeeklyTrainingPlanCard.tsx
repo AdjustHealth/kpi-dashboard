@@ -50,14 +50,19 @@ export function WeeklyTrainingPlanCard({
         ) : undefined
       }
     >
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col divide-y divide-border/60">
         {TRAINING_PLAN_GROUPS.map((group) => {
           const groupEntries = entriesByGroup.get(group.id) ?? [];
           const groupTopics = topicsByGroup.get(group.topicGroup) ?? [];
+          const existingEntryIds = new Set(groupEntries.map((e) => e.id));
           return (
-            <div key={group.id} className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:gap-3">
-              <div className="w-36 flex-none pt-2 text-xs font-semibold uppercase tracking-wide text-muted">{group.label}</div>
-              <div className="flex flex-1 flex-col gap-1.5">
+            <div key={group.id} className="flex flex-col gap-2 py-3.5 first:pt-0 last:pb-0 sm:flex-row sm:gap-4">
+              <div className="flex-none sm:w-40">
+                <span className="inline-flex rounded-md bg-surface-raised px-2 py-1 text-[11px] font-semibold uppercase tracking-wide text-muted">
+                  {group.label}
+                </span>
+              </div>
+              <div className="flex flex-1 flex-col gap-2">
                 {groupEntries.map((entry) => (
                   <TrainingPlanEntryRow
                     key={entry.id}
@@ -75,9 +80,10 @@ export function WeeklyTrainingPlanCard({
                     topics={groupTopics}
                     providers={providers}
                     completedTopicIds={completedTopicIds}
+                    existingEntryIds={existingEntryIds}
                   />
                 )}
-                {!canEdit && groupEntries.length === 0 && <div className="pt-2 text-xs text-muted">Not planned yet.</div>}
+                {!canEdit && groupEntries.length === 0 && <div className="text-xs text-muted">Not planned yet.</div>}
               </div>
             </div>
           );
