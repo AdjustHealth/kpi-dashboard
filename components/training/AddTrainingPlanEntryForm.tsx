@@ -2,16 +2,26 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Select, Input } from "@/components/ui/Field";
 import { TrainingTopic } from "@/lib/trainingData";
+import { TrainingPlanEntry } from "@/lib/trainingPlan";
+import { TrainingPlanEntryRow } from "@/components/training/TrainingPlanEntryRow";
+
+const ROW_GRID = "grid grid-cols-1 items-center gap-2 sm:grid-cols-[minmax(0,2fr)_150px_minmax(0,1fr)_28px]";
 
 /**
  * Adds a new planned session to one week's group cell on the Training Plan
  * board. Picking a topic or trainer (or leaving a note) saves it straight
  * away — same as editing an already-existing session — rather than
  * needing an explicit Save click: whichever field is touched first creates
- * the row immediately with that one field set, the form collapses back to
- * the "+ Add session" button, and the new row then shows up as an
- * ordinary editable TrainingPlanEntryRow for whatever's left to fill in.
+ * the row immediately with that one field set.
+ *
+ * The newly created row renders itself in place right away (as an ordinary
+ * editable TrainingPlanEntryRow) instead of waiting on the page's own
+ * data refresh to land — `existingEntryIds` tells this component once the
+ * parent's own entries list has caught up, at which point it hands
+ * rendering over to the parent's own copy and goes back to being the
+ * "+ Add session" button, ready for the next one.
  */
 export function AddTrainingPlanEntryForm({
   weekEnding,
@@ -19,6 +29,7 @@ export function AddTrainingPlanEntryForm({
   topics,
   providers,
   completedTopicIds,
+  existingEntryIds,
 }: {
   weekEnding: string;
   trainingGroup: string;
@@ -26,6 +37,8 @@ export function AddTrainingPlanEntryForm({
   providers: { id: string; name: string }[];
   /** Topic ids this group's whole roster has already ticked off — shown as a green dot in the picker. See lib/trainingData.ts's fullyCompletedTopicIds. */
   completedTopicIds?: Set<string>;
+  /** Ids the parent's own entries list already has for this group/week — once a just-created row's id shows up here, this component stops rendering its own local copy of it. */
+  existingEntryIds?: Set<string>;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -35,15 +48,18 @@ export function AddTrainingPlanEntryForm({
   const [trainerProviderId, setTrainerProviderId] = useState("");
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [createdEntry, setCreatedEntry] = useState<TrainingPlanEntry | null>(null);
   // Guards against a second field's change firing a second create while the
-  // first is still in flight (or has just landed) — only the first touched
-  // field should ever actually create the row.
-  const createdRef = useRef(false);
+  // first is still in flight — only the first touched field should ever
+  // actually create the row.
+  const creatingRef = useRef(false);
 
   async function create(patch: Record<string, unknown>) {
-    if (createdRef.current) return;
-    createdRef.current = true;
+    if (creatingRef.current) return;
+    creatingRef.current = true;
     setSaving(true);
+    setError(null);
     try {
       const res = await fetch("/api/training-plan", {
         method: "POST",
@@ -59,6 +75,8 @@ export function AddTrainingPlanEntryForm({
         }),
       });
       if (!res.ok) throw new Error((await res.json()).error ?? "Failed to add session");
+      const { data } = await res.json();
+      setCreatedEntry(data as TrainingPlanEntry);
       setOpen(false);
       setTopicId("");
       setCustomMode(false);
@@ -67,10 +85,10 @@ export function AddTrainingPlanEntryForm({
       setNotes("");
       router.refresh();
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Something went wrong");
-      createdRef.current = false;
+      setError(err instanceof Error ? err.message : "Something went wrong");
     } finally {
       setSaving(false);
+      creatingRef.current = false;
     }
   }
 
@@ -86,9 +104,13 @@ export function AddTrainingPlanEntryForm({
     create({ topicId: value || null, topicText: null });
   }
 
-  function selectTrainer(value: string) {
-    setTrainerProviderId(value);
-    create({ trainerProviderId: value || null });
+  // Once the parent's own entries list has caught up (the just-created
+  // row's id shows up in existingEntryIds), stop rendering this local copy
+  // and hand off to the parent's own TrainingPlanEntryRow for it — no
+  // effect needed, this just falls through to the button below once that
+  // becomes true.
+  if (createdEntry && !existingEntryIds?.has(createdEntry.id)) {
+    return <TrainingPlanEntryRow entry={createdEntry} topics={topics} providers={providers} canEdit completedTopicIds={completedTopicIds} />;
   }
 
   if (!open) {
@@ -104,58 +126,66 @@ export function AddTrainingPlanEntryForm({
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-lg border border-accent/50 bg-surface px-3 py-2">
-      <select
-        value={customMode ? "__custom__" : topicId}
-        onChange={(e) => selectTopic(e.target.value)}
-        disabled={saving}
-        autoFocus
-        className="min-w-40 rounded-md border border-border bg-surface-raised px-2 py-1.5 text-xs text-foreground disabled:opacity-50"
-      >
-        <option value="">— Select topic —</option>
-        {topics.map((t) => (
-          <option key={t.id} value={t.id}>
-            {completedTopicIds?.has(t.id) ? "🟢 " : ""}
-            {t.category ? `${t.category} — ${t.name}` : t.name}
-          </option>
-        ))}
-        <option value="__custom__">Custom topic…</option>
-      </select>
+    <div className="flex flex-col gap-1">
+      <div className={`${ROW_GRID} rounded-lg border border-accent/50 bg-surface p-2 transition-opacity ${saving ? "opacity-60" : ""}`}>
+        <Select value={customMode ? "__custom__" : topicId} onChange={(e) => selectTopic(e.target.value)} autoFocus disabled={saving} className="text-sm">
+          <option value="">— Select topic —</option>
+          {topics.map((t) => (
+            <option key={t.id} value={t.id}>
+              {completedTopicIds?.has(t.id) ? "🟢 " : ""}
+              {t.category ? `${t.category} — ${t.name}` : t.name}
+            </option>
+          ))}
+          <option value="__custom__">Custom topic…</option>
+        </Select>
+        <Select
+          value={trainerProviderId}
+          onChange={(e) => {
+            setTrainerProviderId(e.target.value);
+            create({ trainerProviderId: e.target.value || null });
+          }}
+          disabled={saving}
+          className="text-sm"
+        >
+          <option value="">— Trainer —</option>
+          {providers.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </Select>
+        <Input
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+          onBlur={() => notes.trim() && create({ notes: notes.trim() })}
+          placeholder="Notes (optional)"
+          disabled={saving}
+          className="text-sm"
+        />
+        <button
+          type="button"
+          title="Cancel"
+          onClick={() => setOpen(false)}
+          disabled={saving}
+          className="flex h-8 w-8 flex-none items-center justify-center justify-self-end rounded-md text-muted hover:bg-surface-raised hover:text-foreground disabled:opacity-50 sm:justify-self-auto"
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
       {customMode && (
-        <input
+        <Input
           value={topicText}
           onChange={(e) => setTopicText(e.target.value)}
           onBlur={() => topicText.trim() && create({ topicText: topicText.trim() })}
-          placeholder="Topic name"
+          placeholder="Custom topic name"
           disabled={saving}
-          className="min-w-36 flex-1 rounded-md border border-border bg-surface-raised px-2 py-1.5 text-xs text-foreground placeholder:text-muted disabled:opacity-50"
+          className="text-sm"
         />
       )}
-      <select
-        value={trainerProviderId}
-        onChange={(e) => selectTrainer(e.target.value)}
-        disabled={saving}
-        className="min-w-32 rounded-md border border-border bg-surface-raised px-2 py-1.5 text-xs text-foreground disabled:opacity-50"
-      >
-        <option value="">— Trainer —</option>
-        {providers.map((p) => (
-          <option key={p.id} value={p.id}>
-            {p.name}
-          </option>
-        ))}
-      </select>
-      <input
-        value={notes}
-        onChange={(e) => setNotes(e.target.value)}
-        onBlur={() => notes.trim() && create({ notes: notes.trim() })}
-        placeholder="Notes (optional)"
-        disabled={saving}
-        className="min-w-32 flex-1 rounded-md border border-border bg-surface-raised px-2 py-1.5 text-xs text-foreground placeholder:text-muted disabled:opacity-50"
-      />
-      <button type="button" onClick={() => setOpen(false)} disabled={saving} className="rounded-md px-3 py-1.5 text-xs font-semibold text-muted disabled:opacity-50">
-        Cancel
-      </button>
-      {saving && <span className="text-[10px] text-muted">Saving…</span>}
+      {error && <p className="text-xs text-danger">{error}</p>}
     </div>
   );
 }
