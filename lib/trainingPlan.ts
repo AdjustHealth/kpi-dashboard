@@ -1,10 +1,30 @@
 import { createClient } from "@/lib/supabase/server";
 import { TrainingGroupId } from "@/lib/trainingGroup";
 
+/**
+ * The Training Plan board's own groups — how the weekly sessions are
+ * actually scheduled and run — which is NOT the same breakdown as Clinical
+ * Training's completion-tracking groups (TrainingGroupId/TRAINING_GROUPS).
+ * In particular, Associate Physio is one curriculum/roster for completion
+ * purposes, but is actually run as two separate weekly meeting groups
+ * (Wilson & Dean; Tayla & Ilan) — `topicGroup` is what still ties each
+ * planning group back to the right topic list and completion data.
+ */
+export type TrainingPlanGroupId = "new_grad" | "associate_2" | "associate_3" | "senior_physio" | "ep" | "massage";
+
+export const TRAINING_PLAN_GROUPS: { id: TrainingPlanGroupId; label: string; topicGroup: TrainingGroupId }[] = [
+  { id: "new_grad", label: "New Graduates", topicGroup: "new_grad" },
+  { id: "associate_2", label: "Group 2 (Wilson & Dean)", topicGroup: "associate" },
+  { id: "associate_3", label: "Group 3 (Tayla & Ilan)", topicGroup: "associate" },
+  { id: "senior_physio", label: "Senior Physio", topicGroup: "senior_physio" },
+  { id: "ep", label: "Exercise Physiology", topicGroup: "ep" },
+  { id: "massage", label: "Massage Therapy", topicGroup: "massage" },
+];
+
 export interface TrainingPlanEntry {
   id: string;
   week_ending: string;
-  training_group: TrainingGroupId;
+  training_group: TrainingPlanGroupId;
   topic_id: string | null;
   topic_text: string | null;
   trainer_provider_id: string | null;
