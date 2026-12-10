@@ -73,7 +73,7 @@ export function WeeklyTrainingPlanCard({
                     completedTopicIds={completedTopicIds}
                   />
                 ))}
-                {canEdit && (
+                {canEdit && groupEntries.length === 0 && (
                   <AddTrainingPlanEntryForm
                     weekEnding={week}
                     trainingGroup={group.id}
