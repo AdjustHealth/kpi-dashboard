@@ -14,11 +14,14 @@ import { BonusTierCard } from "@/components/provider/BonusTierCard";
 import { ClinicAnalysisCard } from "@/components/provider/ClinicAnalysisCard";
 import { SeniorHeroSummary } from "@/components/provider/SeniorHeroSummary";
 import { GoalsCard } from "@/components/provider/GoalsCard";
+import { WeeklyTrainingPlanCard } from "@/components/training/WeeklyTrainingPlanCard";
 import { COMPLIANCE_FIELDS, metricFieldsForRole, kpaGroupsForRole, multiDiscKeysForRole, ProviderMeetingNotes } from "@/lib/providerSchema";
 import { getEffectiveTargets } from "@/lib/defaultTargets";
 import { computeSpecialtyCalcMetrics, turnoverWithAddition } from "@/lib/providerCalc";
 import { Provider } from "@/lib/types";
 import { ClinicWeekRow } from "@/lib/clinicData";
+import { TrainingTopic } from "@/lib/trainingData";
+import { TrainingPlanEntry } from "@/lib/trainingPlan";
 
 function SectionLabel({ children }: { children: string }) {
   return <h2 className="text-sm font-semibold text-foreground">{children}</h2>;
@@ -41,6 +44,7 @@ export function ProviderDetailView({
   generalAgendaText,
   previousAgendaItems,
   previousGeneralAgendaText,
+  trainingPlan,
   variant,
 }: {
   provider: Provider;
@@ -69,6 +73,13 @@ export function ProviderDetailView({
   previousAgendaItems?: string;
   /** Most recent past week's General Agenda text, only set when this week has no row of its own yet. */
   previousGeneralAgendaText?: string;
+  /** This week's Training Plan, embedded directly on a senior physio's meeting sheet — variant "senior" only. Same underlying training_plan rows as the standalone /training/plan board, so an edit here or there shows up in both places. */
+  trainingPlan?: {
+    topics: TrainingTopic[];
+    providers: { id: string; name: string }[];
+    entries: TrainingPlanEntry[];
+    canEdit: boolean;
+  };
   variant: "standard" | "senior" | "admin";
 }) {
   const metricFields = metricFieldsForRole(provider.role, provider.targets);
@@ -132,6 +143,17 @@ export function ProviderDetailView({
             previousActionPlan={previousMeetingNotes?.action_plan}
           />
         </div>
+
+        {trainingPlan && (
+          <WeeklyTrainingPlanCard
+            week={week}
+            topics={trainingPlan.topics}
+            providers={trainingPlan.providers}
+            entries={trainingPlan.entries}
+            canEdit={trainingPlan.canEdit}
+            linkToFullPlan
+          />
+        )}
 
         {provider.targets.show_programming_prep === true && (
           <ProgrammingPrepCard providerId={provider.id} week={week} initialNotes={currentMeetingNotes} />

@@ -1,0 +1,72 @@
+import Link from "next/link";
+import { Card } from "@/components/ui/Card";
+import { TRAINING_GROUPS, TrainingGroupId } from "@/lib/trainingGroup";
+import { TrainingTopic } from "@/lib/trainingData";
+import { TrainingPlanEntry } from "@/lib/trainingPlan";
+import { formatWeekLabel } from "@/lib/week";
+import { TrainingPlanEntryRow } from "@/components/training/TrainingPlanEntryRow";
+import { AddTrainingPlanEntryForm } from "@/components/training/AddTrainingPlanEntryForm";
+
+/**
+ * One week's Training Plan, as a card — the same group-by-group block the
+ * standalone /training/plan board renders per week, factored out so it can
+ * also be embedded directly on a senior physio's own meeting sheet (see
+ * ProviderDetailView's senior variant). Same underlying training_plan rows
+ * either way (lib/trainingPlan.ts), so an edit made here or on the main
+ * board shows up in both places.
+ */
+export function WeeklyTrainingPlanCard({
+  week,
+  topics,
+  providers,
+  entries,
+  canEdit,
+  linkToFullPlan = false,
+}: {
+  week: string;
+  topics: TrainingTopic[];
+  providers: { id: string; name: string }[];
+  entries: TrainingPlanEntry[];
+  canEdit: boolean;
+  /** Shows a "Full Training Plan →" link in the card header — on by default when embedded elsewhere (e.g. a meeting sheet), off on the board itself where every week already renders as its own card. */
+  linkToFullPlan?: boolean;
+}) {
+  const topicsByGroup = new Map<TrainingGroupId, TrainingTopic[]>();
+  for (const t of topics) topicsByGroup.set(t.training_group, [...(topicsByGroup.get(t.training_group) ?? []), t]);
+  const entriesByGroup = new Map<TrainingGroupId, TrainingPlanEntry[]>();
+  for (const e of entries) entriesByGroup.set(e.training_group, [...(entriesByGroup.get(e.training_group) ?? []), e]);
+
+  return (
+    <Card
+      title={`Clinical Training — Week of ${formatWeekLabel(week)}`}
+      action={
+        linkToFullPlan ? (
+          <Link href="/training/plan" className="text-xs font-semibold text-accent hover:underline">
+            Full Training Plan →
+          </Link>
+        ) : undefined
+      }
+    >
+      <div className="flex flex-col gap-3">
+        {TRAINING_GROUPS.map((group) => {
+          const groupEntries = entriesByGroup.get(group.id) ?? [];
+          const groupTopics = topicsByGroup.get(group.id) ?? [];
+          return (
+            <div key={group.id} className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:gap-3">
+              <div className="w-36 flex-none pt-2 text-xs font-semibold uppercase tracking-wide text-muted">{group.label}</div>
+              <div className="flex flex-1 flex-col gap-1.5">
+                {groupEntries.map((entry) => (
+                  <TrainingPlanEntryRow key={entry.id} entry={entry} topics={groupTopics} providers={providers} canEdit={canEdit} />
+                ))}
+                {canEdit && (
+                  <AddTrainingPlanEntryForm weekEnding={week} trainingGroup={group.id} topics={groupTopics} providers={providers} />
+                )}
+                {!canEdit && groupEntries.length === 0 && <div className="pt-2 text-xs text-muted">Not planned yet.</div>}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </Card>
+  );
+}
