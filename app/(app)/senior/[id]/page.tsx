@@ -6,7 +6,7 @@ import { getClinicHistory, getRoleTargets, getNotRebookedClients, getDropOutRate
 import { createClient } from "@/lib/supabase/server";
 import { defaultWeekEnding, weeksBetween, TRACKING_START_WEEK_ENDING } from "@/lib/week";
 import { requireProviderRole, getAccessContext } from "@/lib/auth/access";
-import { getTrainingPlan } from "@/lib/trainingPlan";
+import { getTrainingPlan, trainingPlanTrainers } from "@/lib/trainingPlan";
 import { TrainingTopic, TrainingCompletion, fullyCompletedTopicIds } from "@/lib/trainingData";
 import { Provider } from "@/lib/types";
 
@@ -100,7 +100,7 @@ export default async function SeniorPhysioPage({
         previousGeneralAgendaText={previousGeneralAgendaText}
         trainingPlan={{
           topics: trainingTopics,
-          providers: trainingProviders.map((p) => ({ id: p.id, name: p.name })),
+          providers: trainingPlanTrainers(trainingProviders.map((p) => ({ id: p.id, name: p.name }))),
           entries: trainingPlanEntries,
           canEdit: isDirector,
           completedTopicIds,

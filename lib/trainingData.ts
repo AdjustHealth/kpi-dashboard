@@ -133,12 +133,23 @@ export function rosterForTrainingGroup(group: TrainingGroupId, allProviders: Pro
 }
 
 /**
- * Topic ids that EVERY one of their own group's roster has already
+ * Topic ids that EVERY provider CURRENTLY in their own group has already
  * completed — the signal the Training Plan's topic picker marks with a
  * green dot, so scheduling "what's next" doesn't need a trip back to the
  * group's own completion sheet to see what's already fully covered.
- * Partially-completed topics (some but not all of the roster) deliberately
- * don't count — those are exactly the ones still worth scheduling again.
+ * Partially-completed topics (some but not all of the current roster)
+ * deliberately don't count — those are exactly the ones still worth
+ * scheduling again.
+ *
+ * Deliberately uses providersInTrainingGroup (current members only), NOT
+ * rosterForTrainingGroup's wider physio-track roster — that wider roster
+ * exists so a New Grad page can show a not-yet-promoted physio's own
+ * progress for context, but it would otherwise mean an Associate topic
+ * could never go green until literal brand-new New Grads (who haven't
+ * reached Associate content at all) had also completed it. The question
+ * here is narrower: has everyone actually sitting in THIS group's training
+ * right now finished it — someone who's since moved on to another tier, or
+ * hasn't reached this one yet, shouldn't block the dot either way.
  */
 export function fullyCompletedTopicIds(allProviders: Provider[], allTopics: TrainingTopic[], allCompletions: TrainingCompletion[]): Set<string> {
   const completedByForTopic = new Map<string, Set<string>>();
@@ -147,21 +158,19 @@ export function fullyCompletedTopicIds(allProviders: Provider[], allTopics: Trai
     completedByForTopic.get(c.topic_id)!.add(c.provider_id);
   }
 
-  const rosterByGroup = new Map<TrainingGroupId, Provider[]>();
-  function rosterFor(group: TrainingGroupId): Provider[] {
-    let roster = rosterByGroup.get(group);
+  const currentRosterByGroup = new Map<TrainingGroupId, Provider[]>();
+  function currentRosterFor(group: TrainingGroupId): Provider[] {
+    let roster = currentRosterByGroup.get(group);
     if (!roster) {
-      const groupTopicIds = new Set(allTopics.filter((t) => t.training_group === group).map((t) => t.id));
-      const groupCompletions = allCompletions.filter((c) => groupTopicIds.has(c.topic_id));
-      roster = rosterForTrainingGroup(group, allProviders, groupCompletions);
-      rosterByGroup.set(group, roster);
+      roster = providersInTrainingGroup(allProviders, group);
+      currentRosterByGroup.set(group, roster);
     }
     return roster;
   }
 
   const result = new Set<string>();
   for (const t of allTopics) {
-    const roster = rosterFor(t.training_group);
+    const roster = currentRosterFor(t.training_group);
     if (roster.length === 0) continue;
     const completedBy = completedByForTopic.get(t.id) ?? new Set();
     if (roster.every((p) => completedBy.has(p.id))) result.add(t.id);
