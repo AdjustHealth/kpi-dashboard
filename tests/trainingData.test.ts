@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groupTopicsByCategory, getRelevantTrainingGroups, rosterForTrainingGroup, TrainingTopic, TrainingCompletion } from "@/lib/trainingData";
+import { groupTopicsByCategory, getRelevantTrainingGroups, rosterForTrainingGroup, fullyCompletedTopicIds, TrainingTopic, TrainingCompletion } from "@/lib/trainingData";
 import { Provider } from "@/lib/types";
 
 function provider(overrides: Partial<Provider>): Provider {
@@ -154,5 +154,49 @@ describe("rosterForTrainingGroup — EP/Massage (no career-path progression)", (
     const karly = provider({ id: "karly", name: "Karly", role: "ep", sort_order: 2 }); // moved on from massage
     const roster = rosterForTrainingGroup("massage", [erin, jake, karly], [completion("jake"), completion("karly")]);
     expect(roster.map((p) => p.id)).toEqual(["erin", "karly", "jake"]);
+  });
+});
+
+describe("fullyCompletedTopicIds — the Training Plan picker's green-dot signal", () => {
+  function completion(topicId: string, providerId: string): TrainingCompletion {
+    return { id: `${topicId}-${providerId}`, topic_id: topicId, provider_id: providerId, completed_at: "2026-01-01", marked_by: null, note: null };
+  }
+
+  it("marks a topic complete only once EVERY roster member has ticked it", () => {
+    const erin = provider({ id: "erin", name: "Erin", role: "massage" });
+    const jake = provider({ id: "jake", name: "Jake", role: "massage" });
+    const t = topic({ id: "t1", training_group: "massage" });
+    const partial = fullyCompletedTopicIds([erin, jake], [t], [completion("t1", "erin")]);
+    expect(partial.has("t1")).toBe(false);
+
+    const full = fullyCompletedTopicIds([erin, jake], [t], [completion("t1", "erin"), completion("t1", "jake")]);
+    expect(full.has("t1")).toBe(true);
+  });
+
+  it("a topic with zero completions is never marked complete", () => {
+    const erin = provider({ id: "erin", name: "Erin", role: "massage" });
+    const t = topic({ id: "t1", training_group: "massage" });
+    expect(fullyCompletedTopicIds([erin], [t], []).has("t1")).toBe(false);
+  });
+
+  it("an empty roster (no one currently in the group, no history) never marks its topics complete", () => {
+    const t = topic({ id: "t1", training_group: "massage" });
+    expect(fullyCompletedTopicIds([], [t], []).has("t1")).toBe(false);
+  });
+
+  it("keeps each group's own roster separate — a physio-track topic checks the whole physio roster, not just whoever's completed it elsewhere", () => {
+    const imogen = provider({ id: "imogen", name: "Imogen", role: "physio", sort_order: 1, targets: { experience_tier: "new_grad" } });
+    const dean = provider({ id: "dean", name: "Dean", role: "physio", sort_order: 2, targets: { experience_tier: "2_5yr" } });
+    const t = topic({ id: "ng1", training_group: "new_grad" });
+    // Only Imogen's done it — Dean (also on the physio track roster for New Grad) hasn't.
+    const result = fullyCompletedTopicIds([imogen, dean], [t], [completion("ng1", "imogen")]);
+    expect(result.has("ng1")).toBe(false);
+  });
+
+  it("never lets Michael's own completion count toward the roster, since he's excluded from every roster", () => {
+    const michael = provider({ id: "michael", name: "Michael", role: "massage" });
+    const t = topic({ id: "t1", training_group: "massage" });
+    // Michael has no roster at all (empty), so there's nothing to be "fully" complete against.
+    expect(fullyCompletedTopicIds([michael], [t], [completion("t1", "michael")]).has("t1")).toBe(false);
   });
 });

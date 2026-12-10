@@ -21,6 +21,7 @@ export function WeeklyTrainingPlanCard({
   providers,
   entries,
   canEdit,
+  completedTopicIds,
   linkToFullPlan = false,
 }: {
   week: string;
@@ -28,6 +29,8 @@ export function WeeklyTrainingPlanCard({
   providers: { id: string; name: string }[];
   entries: TrainingPlanEntry[];
   canEdit: boolean;
+  /** Topic ids their own group's whole roster has already ticked off — shown as a green dot in the picker. See lib/trainingData.ts's fullyCompletedTopicIds. */
+  completedTopicIds?: Set<string>;
   /** Shows a "Full Training Plan →" link in the card header — on by default when embedded elsewhere (e.g. a meeting sheet), off on the board itself where every week already renders as its own card. */
   linkToFullPlan?: boolean;
 }) {
@@ -56,10 +59,23 @@ export function WeeklyTrainingPlanCard({
               <div className="w-36 flex-none pt-2 text-xs font-semibold uppercase tracking-wide text-muted">{group.label}</div>
               <div className="flex flex-1 flex-col gap-1.5">
                 {groupEntries.map((entry) => (
-                  <TrainingPlanEntryRow key={entry.id} entry={entry} topics={groupTopics} providers={providers} canEdit={canEdit} />
+                  <TrainingPlanEntryRow
+                    key={entry.id}
+                    entry={entry}
+                    topics={groupTopics}
+                    providers={providers}
+                    canEdit={canEdit}
+                    completedTopicIds={completedTopicIds}
+                  />
                 ))}
                 {canEdit && (
-                  <AddTrainingPlanEntryForm weekEnding={week} trainingGroup={group.id} topics={groupTopics} providers={providers} />
+                  <AddTrainingPlanEntryForm
+                    weekEnding={week}
+                    trainingGroup={group.id}
+                    topics={groupTopics}
+                    providers={providers}
+                    completedTopicIds={completedTopicIds}
+                  />
                 )}
                 {!canEdit && groupEntries.length === 0 && <div className="pt-2 text-xs text-muted">Not planned yet.</div>}
               </div>
