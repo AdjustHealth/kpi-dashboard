@@ -93,7 +93,7 @@ export function AddTrainingPlanEntryForm({
         {topics.map((t) => (
           <option key={t.id} value={t.id}>
             {completedTopicIds?.has(t.id) ? "🟢 " : ""}
-            {t.name}
+            {t.category ? `${t.category} — ${t.name}` : t.name}
           </option>
         ))}
         <option value="__custom__">Custom topic…</option>

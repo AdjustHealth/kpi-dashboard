@@ -78,7 +78,8 @@ export function TrainingPlanEntryRow({
   }
 
   if (!canEdit) {
-    const topicName = topicId ? topics.find((t) => t.id === topicId)?.name ?? "—" : topicText || "—";
+    const matchedTopic = topicId ? topics.find((t) => t.id === topicId) : undefined;
+    const topicName = topicId ? (matchedTopic ? (matchedTopic.category ? `${matchedTopic.category} — ${matchedTopic.name}` : matchedTopic.name) : "—") : topicText || "—";
     const trainerName = providers.find((p) => p.id === trainerProviderId)?.name ?? "Unassigned";
     return (
       <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-surface px-3 py-2 text-sm">
@@ -100,7 +101,7 @@ export function TrainingPlanEntryRow({
         {topics.map((t) => (
           <option key={t.id} value={t.id}>
             {completedTopicIds?.has(t.id) ? "🟢 " : ""}
-            {t.name}
+            {t.category ? `${t.category} — ${t.name}` : t.name}
           </option>
         ))}
         <option value="__custom__">Custom topic…</option>
