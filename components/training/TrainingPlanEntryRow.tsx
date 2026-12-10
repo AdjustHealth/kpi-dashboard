@@ -17,11 +17,14 @@ export function TrainingPlanEntryRow({
   topics,
   providers,
   canEdit,
+  completedTopicIds,
 }: {
   entry: TrainingPlanEntry;
   topics: TrainingTopic[];
   providers: { id: string; name: string }[];
   canEdit: boolean;
+  /** Topic ids this group's whole roster has already ticked off — shown as a green dot in the picker, so scheduling "what's next" doesn't need a trip back to the completion sheet. See lib/trainingData.ts's fullyCompletedTopicIds. */
+  completedTopicIds?: Set<string>;
 }) {
   const router = useRouter();
   const [topicId, setTopicId] = useState(entry.topic_id ?? "");
@@ -96,6 +99,7 @@ export function TrainingPlanEntryRow({
         <option value="">— Select topic —</option>
         {topics.map((t) => (
           <option key={t.id} value={t.id}>
+            {completedTopicIds?.has(t.id) ? "🟢 " : ""}
             {t.name}
           </option>
         ))}

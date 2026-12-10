@@ -7,7 +7,8 @@ import { createClient } from "@/lib/supabase/server";
 import { defaultWeekEnding, weeksBetween, TRACKING_START_WEEK_ENDING } from "@/lib/week";
 import { requireProviderRole, getAccessContext } from "@/lib/auth/access";
 import { getTrainingPlan } from "@/lib/trainingPlan";
-import { TrainingTopic } from "@/lib/trainingData";
+import { TrainingTopic, TrainingCompletion, fullyCompletedTopicIds } from "@/lib/trainingData";
+import { Provider } from "@/lib/types";
 
 export default async function SeniorPhysioPage({
   params,
@@ -48,18 +49,23 @@ export default async function SeniorPhysioPage({
     roleTargets,
     { data: trainingProvidersData },
     { data: trainingTopicsData },
+    { data: trainingCompletionsData },
     trainingPlanEntries,
     { isDirector },
   ] = await Promise.all([
     getProviderDetailData(id, week, historyWeeks),
     getClinicHistory(week, historyWeeks),
     getRoleTargets(),
-    supabase.from("providers").select("id, name").eq("active", true).order("sort_order"),
+    supabase.from("providers").select("*").eq("active", true).order("sort_order"),
     supabase.from("training_topics").select("*"),
+    supabase.from("training_completions").select("*"),
     getTrainingPlan(week, week),
     getAccessContext(),
   ]);
   if (!provider || provider.role !== "senior_physio") notFound();
+  const trainingProviders = (trainingProvidersData ?? []) as Provider[];
+  const trainingTopics = (trainingTopicsData ?? []) as TrainingTopic[];
+  const completedTopicIds = fullyCompletedTopicIds(trainingProviders, trainingTopics, (trainingCompletionsData ?? []) as TrainingCompletion[]);
   const [notRebookedClients, dropOutRateHistory] = await Promise.all([
     getNotRebookedClients(provider.name),
     getDropOutRateHistory(provider.name, history.map((h) => h.week_ending)),
@@ -93,10 +99,11 @@ export default async function SeniorPhysioPage({
         previousAgendaItems={previousAgendaItems}
         previousGeneralAgendaText={previousGeneralAgendaText}
         trainingPlan={{
-          topics: (trainingTopicsData ?? []) as TrainingTopic[],
-          providers: (trainingProvidersData ?? []) as { id: string; name: string }[],
+          topics: trainingTopics,
+          providers: trainingProviders.map((p) => ({ id: p.id, name: p.name })),
           entries: trainingPlanEntries,
           canEdit: isDirector,
+          completedTopicIds,
         }}
         variant="senior"
       />

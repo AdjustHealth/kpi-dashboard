@@ -79,6 +79,8 @@ export function ProviderDetailView({
     providers: { id: string; name: string }[];
     entries: TrainingPlanEntry[];
     canEdit: boolean;
+    /** Topic ids their own group's whole roster has already ticked off — shown as a green dot in the picker. See lib/trainingData.ts's fullyCompletedTopicIds. */
+    completedTopicIds?: Set<string>;
   };
   variant: "standard" | "senior" | "admin";
 }) {
@@ -151,6 +153,7 @@ export function ProviderDetailView({
             providers={trainingPlan.providers}
             entries={trainingPlan.entries}
             canEdit={trainingPlan.canEdit}
+            completedTopicIds={trainingPlan.completedTopicIds}
             linkToFullPlan
           />
         )}

@@ -10,11 +10,14 @@ export function AddTrainingPlanEntryForm({
   trainingGroup,
   topics,
   providers,
+  completedTopicIds,
 }: {
   weekEnding: string;
   trainingGroup: string;
   topics: TrainingTopic[];
   providers: { id: string; name: string }[];
+  /** Topic ids this group's whole roster has already ticked off — shown as a green dot in the picker. See lib/trainingData.ts's fullyCompletedTopicIds. */
+  completedTopicIds?: Set<string>;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -89,6 +92,7 @@ export function AddTrainingPlanEntryForm({
         <option value="">— Select topic —</option>
         {topics.map((t) => (
           <option key={t.id} value={t.id}>
+            {completedTopicIds?.has(t.id) ? "🟢 " : ""}
             {t.name}
           </option>
         ))}

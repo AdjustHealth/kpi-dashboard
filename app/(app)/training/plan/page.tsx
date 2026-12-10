@@ -3,10 +3,11 @@ import { PageHeader } from "@/components/nav/PageHeader";
 import { createClient } from "@/lib/supabase/server";
 import { requireSection, getAccessContext } from "@/lib/auth/access";
 import { getTrainingPlan, TrainingPlanEntry } from "@/lib/trainingPlan";
-import { TrainingTopic } from "@/lib/trainingData";
+import { TrainingTopic, TrainingCompletion, fullyCompletedTopicIds } from "@/lib/trainingData";
 import { defaultPlanningQuarter, weekEndingsInRange, snapToWeekEnding } from "@/lib/week";
 import { TrainingPlanRangePicker } from "@/components/training/TrainingPlanRangePicker";
 import { WeeklyTrainingPlanCard } from "@/components/training/WeeklyTrainingPlanCard";
+import { Provider } from "@/lib/types";
 
 export default async function TrainingPlanPage({ searchParams }: { searchParams: Promise<{ from?: string; to?: string }> }) {
   await requireSection("clinical_training");
@@ -19,13 +20,16 @@ export default async function TrainingPlanPage({ searchParams }: { searchParams:
   const weeks = weekEndingsInRange(from, to);
 
   const supabase = await createClient();
-  const [{ data: providersData }, { data: topicsData }, entries] = await Promise.all([
-    supabase.from("providers").select("id, name").eq("active", true).order("sort_order"),
+  const [{ data: providersData }, { data: topicsData }, { data: completionsData }, entries] = await Promise.all([
+    supabase.from("providers").select("*").eq("active", true).order("sort_order"),
     supabase.from("training_topics").select("*"),
+    supabase.from("training_completions").select("*"),
     getTrainingPlan(from, to),
   ]);
-  const providers = (providersData ?? []) as { id: string; name: string }[];
+  const allProviders = (providersData ?? []) as Provider[];
+  const providers = allProviders.map((p) => ({ id: p.id, name: p.name }));
   const topics = (topicsData ?? []) as TrainingTopic[];
+  const completedTopicIds = fullyCompletedTopicIds(allProviders, topics, (completionsData ?? []) as TrainingCompletion[]);
 
   const entriesByWeek = new Map<string, TrainingPlanEntry[]>();
   for (const e of entries) entriesByWeek.set(e.week_ending, [...(entriesByWeek.get(e.week_ending) ?? []), e]);
@@ -51,7 +55,15 @@ export default async function TrainingPlanPage({ searchParams }: { searchParams:
           <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted">That range has no weeks in it.</div>
         ) : (
           weeks.map((week) => (
-            <WeeklyTrainingPlanCard key={week} week={week} topics={topics} providers={providers} entries={entriesByWeek.get(week) ?? []} canEdit={isDirector} />
+            <WeeklyTrainingPlanCard
+              key={week}
+              week={week}
+              topics={topics}
+              providers={providers}
+              entries={entriesByWeek.get(week) ?? []}
+              canEdit={isDirector}
+              completedTopicIds={completedTopicIds}
+            />
           ))
         )}
       </div>
