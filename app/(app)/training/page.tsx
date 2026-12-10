@@ -56,9 +56,14 @@ export default async function ClinicalTrainingPage() {
         subtitle="Every clinical topic the team works through, grouped by experience and discipline."
         showWeekSelector={false}
         actions={
-          <Link href="/training/me" className="rounded-lg border border-border px-4 py-2 text-sm font-semibold text-foreground hover:border-accent">
-            My Training
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link href="/training/plan" className="rounded-lg border border-border px-4 py-2 text-sm font-semibold text-foreground hover:border-accent">
+              Training Plan
+            </Link>
+            <Link href="/training/me" className="rounded-lg border border-border px-4 py-2 text-sm font-semibold text-foreground hover:border-accent">
+              My Training
+            </Link>
+          </div>
         }
       />
       <div className="flex flex-col gap-8 p-8">
