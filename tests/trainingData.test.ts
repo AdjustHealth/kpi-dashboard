@@ -184,13 +184,20 @@ describe("fullyCompletedTopicIds — the Training Plan picker's green-dot signal
     expect(fullyCompletedTopicIds([], [t], []).has("t1")).toBe(false);
   });
 
-  it("keeps each group's own roster separate — a physio-track topic checks the whole physio roster, not just whoever's completed it elsewhere", () => {
+  it("only checks who's CURRENTLY in the group, not the wider physio-track roster — a brand-new New Grad who hasn't reached Associate content yet must never block an Associate topic from going green", () => {
+    const imogen = provider({ id: "imogen", name: "Imogen", role: "physio", sort_order: 1, targets: { experience_tier: "new_grad" } }); // current New Grad, not yet on Associate content
+    const dean = provider({ id: "dean", name: "Dean", role: "physio", sort_order: 2, targets: { experience_tier: "2_5yr" } }); // current Associate
+    const t = topic({ id: "as1", training_group: "associate" });
+    // Dean (the only person actually doing Associate training right now) has done it —
+    // Imogen not having it (she isn't even in Associate yet) must not block the dot.
+    const result = fullyCompletedTopicIds([imogen, dean], [t], [completion("as1", "dean")]);
+    expect(result.has("as1")).toBe(true);
+  });
+
+  it("a current New Grad not completing a New Grad topic correctly withholds the dot, even though they're also (irrelevantly) on Associate's wider roster", () => {
     const imogen = provider({ id: "imogen", name: "Imogen", role: "physio", sort_order: 1, targets: { experience_tier: "new_grad" } });
-    const dean = provider({ id: "dean", name: "Dean", role: "physio", sort_order: 2, targets: { experience_tier: "2_5yr" } });
     const t = topic({ id: "ng1", training_group: "new_grad" });
-    // Only Imogen's done it — Dean (also on the physio track roster for New Grad) hasn't.
-    const result = fullyCompletedTopicIds([imogen, dean], [t], [completion("ng1", "imogen")]);
-    expect(result.has("ng1")).toBe(false);
+    expect(fullyCompletedTopicIds([imogen], [t], []).has("ng1")).toBe(false);
   });
 
   it("never lets Michael's own completion count toward the roster, since he's excluded from every roster", () => {

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { PageHeader } from "@/components/nav/PageHeader";
 import { createClient } from "@/lib/supabase/server";
 import { requireSection, getAccessContext } from "@/lib/auth/access";
-import { getTrainingPlan, TrainingPlanEntry } from "@/lib/trainingPlan";
+import { getTrainingPlan, TrainingPlanEntry, trainingPlanTrainers } from "@/lib/trainingPlan";
 import { TrainingTopic, TrainingCompletion, fullyCompletedTopicIds } from "@/lib/trainingData";
 import { defaultPlanningQuarter, weekEndingsInRange, snapToWeekEnding } from "@/lib/week";
 import { TrainingPlanRangePicker } from "@/components/training/TrainingPlanRangePicker";
@@ -27,7 +27,7 @@ export default async function TrainingPlanPage({ searchParams }: { searchParams:
     getTrainingPlan(from, to),
   ]);
   const allProviders = (providersData ?? []) as Provider[];
-  const providers = allProviders.map((p) => ({ id: p.id, name: p.name }));
+  const providers = trainingPlanTrainers(allProviders.map((p) => ({ id: p.id, name: p.name })));
   const topics = (topicsData ?? []) as TrainingTopic[];
   const completedTopicIds = fullyCompletedTopicIds(allProviders, topics, (completionsData ?? []) as TrainingCompletion[]);
 
