@@ -103,7 +103,7 @@ export function weeksBetween(from: string, to: string): number {
 }
 
 /** First week-ending (Saturday) on or after `dateStr` — dateStr isn't necessarily a Saturday itself. */
-function firstWeekEndingOnOrAfter(dateStr: string): string {
+export function firstWeekEndingOnOrAfter(dateStr: string): string {
   const d = new Date(`${dateStr}T00:00:00Z`);
   const day = d.getUTCDay(); // 0 = Sunday .. 6 = Saturday
   d.setUTCDate(d.getUTCDate() + ((6 - day + 7) % 7));
@@ -163,4 +163,46 @@ export function financialYearStartWeekEnding(week: string): string {
 /** How many weeks of history to fetch to cover the current Australian financial year to date through `week` — uncapped, unlike clinicHistoryWeeks/trackingHistoryWeeks, since a YTD sum needs the whole year so far, not a fixed trailing window. */
 export function financialYearToDateWeeks(week: string): number {
   return Math.max(1, weeksBetween(financialYearStartWeekEnding(week), week) + 1);
+}
+
+/** Every week-ending (Saturday) from `from` through `to` inclusive, oldest first — both must already be Saturdays (snap first with snapToWeekEnding/firstWeekEndingOnOrAfter if not). Used to lay out a fixed planning grid (e.g. the Training Plan board) across a date range, rather than only showing weeks that already have data. */
+export function weekEndingsInRange(from: string, to: string): string[] {
+  const weeks: string[] = [];
+  let w = from;
+  while (w <= to) {
+    weeks.push(w);
+    w = shiftWeek(w, 1);
+  }
+  return weeks;
+}
+
+/**
+ * The calendar quarter to default the Training Plan board to when no range
+ * is picked yet — the quarter containing `today`, except once inside that
+ * quarter's last calendar month (the natural time to be planning the NEXT
+ * one, e.g. planning Q1 while sitting in December), where it jumps ahead to
+ * the quarter after. Bounds are snapped outward to the nearest Saturdays
+ * (firstWeekEndingOnOrAfter / snapToWeekEnding) so the result plugs
+ * straight into weekEndingsInRange above.
+ */
+export function defaultPlanningQuarter(today: Date = todayInClinicTz()): { from: string; to: string } {
+  const quarterBounds = (year: number, quarterIndex: number): { from: string; to: string } => {
+    const startMonth = quarterIndex * 3;
+    const endMonth = startMonth + 2;
+    const lastDay = new Date(year, endMonth + 1, 0).getDate();
+    return {
+      from: `${year}-${String(startMonth + 1).padStart(2, "0")}-01`,
+      to: `${year}-${String(endMonth + 1).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`,
+    };
+  };
+
+  const month = today.getMonth();
+  const quarterIndex = Math.floor(month / 3);
+  const year = today.getFullYear();
+  const isLastMonthOfQuarter = month % 3 === 2;
+  const { from, to } = isLastMonthOfQuarter
+    ? quarterBounds(quarterIndex === 3 ? year + 1 : year, (quarterIndex + 1) % 4)
+    : quarterBounds(year, quarterIndex);
+
+  return { from: firstWeekEndingOnOrAfter(from), to: snapToWeekEnding(to) };
 }

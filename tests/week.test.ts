@@ -8,6 +8,9 @@ import {
   financialYearStartWeekEnding,
   financialYearToDateWeeks,
   snapToWeekEnding,
+  firstWeekEndingOnOrAfter,
+  weekEndingsInRange,
+  defaultPlanningQuarter,
 } from "@/lib/week";
 
 describe("snapToWeekEnding", () => {
@@ -112,5 +115,39 @@ describe("financialYearToDateWeeks", () => {
 
   it("is uncapped, unlike clinicHistoryWeeks/trackingHistoryWeeks — a YTD sum needs the whole year so far", () => {
     expect(financialYearToDateWeeks("2027-06-26")).toBeGreaterThan(8);
+  });
+});
+
+describe("firstWeekEndingOnOrAfter", () => {
+  it("rolls a non-Saturday forward to that same week's Saturday", () => {
+    expect(firstWeekEndingOnOrAfter("2027-01-01")).toBe("2027-01-02"); // Friday -> next day
+  });
+
+  it("leaves an already-Saturday date untouched", () => {
+    expect(firstWeekEndingOnOrAfter("2027-01-02")).toBe("2027-01-02");
+  });
+});
+
+describe("weekEndingsInRange", () => {
+  it("lists every Saturday from `from` through `to` inclusive, oldest first", () => {
+    expect(weekEndingsInRange("2026-07-04", "2026-07-25")).toEqual(["2026-07-04", "2026-07-11", "2026-07-18", "2026-07-25"]);
+  });
+
+  it("is a single-element list when from and to are the same week", () => {
+    expect(weekEndingsInRange("2026-07-04", "2026-07-04")).toEqual(["2026-07-04"]);
+  });
+});
+
+describe("defaultPlanningQuarter — for the Training Plan board's default date range", () => {
+  it("jumps ahead to next Q1 while sitting in December (the natural time to plan next year's Q1)", () => {
+    expect(defaultPlanningQuarter(new Date(2026, 11, 10))).toEqual({ from: "2027-01-02", to: "2027-03-27" });
+  });
+
+  it("jumps ahead to Q2 while sitting in March, without rolling the year over", () => {
+    expect(defaultPlanningQuarter(new Date(2027, 2, 15))).toEqual({ from: "2027-04-03", to: "2027-06-26" });
+  });
+
+  it("stays on the current quarter for any month that isn't the quarter's last", () => {
+    expect(defaultPlanningQuarter(new Date(2026, 10, 10))).toEqual({ from: "2026-10-03", to: "2026-12-26" });
   });
 });
