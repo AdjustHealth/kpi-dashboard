@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Card } from "@/components/ui/Card";
+import { CATEGORICAL } from "@/components/charts/palette";
 import { TrainingGroupId } from "@/lib/trainingGroup";
 import { TrainingTopic } from "@/lib/trainingData";
 import { TRAINING_PLAN_GROUPS, TrainingPlanEntry, TrainingPlanGroupId } from "@/lib/trainingPlan";
@@ -39,6 +40,12 @@ export function WeeklyTrainingPlanCard({
   const entriesByGroup = new Map<TrainingPlanGroupId, TrainingPlanEntry[]>();
   for (const e of entries) entriesByGroup.set(e.training_group, [...(entriesByGroup.get(e.training_group) ?? []), e]);
 
+  // One categorical colour per group, in the fixed order TRAINING_PLAN_GROUPS is declared —
+  // purely a visual grouping device (same convention as JbvPartnerGrid), not a status signal.
+  const groupColor = new Map<TrainingPlanGroupId, string>(
+    TRAINING_PLAN_GROUPS.map((group, i) => [group.id, CATEGORICAL[i]]),
+  );
+
   return (
     <Card
       title={`Clinical Training — Week of ${formatWeekLabel(week)}`}
@@ -55,10 +62,18 @@ export function WeeklyTrainingPlanCard({
           const groupEntries = entriesByGroup.get(group.id) ?? [];
           const groupTopics = topicsByGroup.get(group.topicGroup) ?? [];
           const existingEntryIds = new Set(groupEntries.map((e) => e.id));
+          const color = groupColor.get(group.id)!;
           return (
-            <div key={group.id} className="flex flex-col gap-2 py-3.5 first:pt-0 last:pb-0 sm:flex-row sm:gap-4">
+            <div
+              key={group.id}
+              className="flex flex-col gap-2 border-l-[3px] py-3.5 pl-3 first:pt-0 last:pb-0 sm:flex-row sm:gap-4"
+              style={{ borderColor: `${color}55` }}
+            >
               <div className="flex-none sm:w-40">
-                <span className="inline-flex rounded-md bg-surface-raised px-2 py-1 text-[11px] font-semibold uppercase tracking-wide text-muted">
+                <span
+                  className="inline-flex rounded-md border px-2 py-1 text-[11px] font-semibold uppercase tracking-wide"
+                  style={{ color, borderColor: `${color}55`, backgroundColor: `${color}1a` }}
+                >
                   {group.label}
                 </span>
               </div>
