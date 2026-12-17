@@ -5,7 +5,12 @@ export const PROGRAM_TRACKER_COACHES = ["Dean", "Sam", "Wilson", "Michael", "Lac
 // still needs their own category for visibility/reporting, but must NOT
 // count as a paying member the way plain "Youth" does.
 export const PROGRAM_TRACKER_TYPES = ["Rehab", "Performance", "Online", "Third Party", "Sponsored", "Youth", "Youth Sponsored", "Move Strong"] as const;
+/** Statuses a member can be saved with from the edit form. "Cancelled" exists in the database too, but is only ever set by the cancel action. */
 export const PROGRAM_TRACKER_STATUSES = ["Active", "Hold"] as const;
+
+export function isEditableStatus(s: unknown): s is (typeof PROGRAM_TRACKER_STATUSES)[number] {
+  return typeof s === "string" && (PROGRAM_TRACKER_STATUSES as readonly string[]).includes(s);
+}
 
 /** Membership types that count toward "Total paid" on the dashboard — matches the standalone site's own paidTypes list (normalised: lowercase, spaces/hyphens stripped). "Youth Sponsored" is deliberately excluded, same as "Sponsored" -- it's a free membership. */
 export const PROGRAM_TRACKER_PAID_TYPES = ["rehab", "performance", "thirdparty", "movestrong", "youth"];
@@ -28,6 +33,12 @@ export interface Member {
   notes: string | null;
   hold_start: string | null;
   hold_weeks: number | null;
+  /** Optional contact details, used to match members to LUMIN / Nookal records. */
+  email?: string | null;
+  phone?: string | null;
+  date_of_birth?: string | null;
+  /** Set when the member is removed from the tracker; such members are never listed. */
+  cancelled_at?: string | null;
   created_at: string;
   updated_at: string;
 }

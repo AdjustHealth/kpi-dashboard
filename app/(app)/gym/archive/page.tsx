@@ -1,7 +1,8 @@
 import { PageHeader } from "@/components/nav/PageHeader";
 import { CoachBadge, TypeBadge } from "@/components/programTracker/badges";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { createProgramTrackerAdminClient } from "@/lib/programTracker/supabaseAdmin";
+import { createClient } from "@/lib/supabase/server";
+import { GYM_TABLES } from "@/lib/programTracker/db";
 import { fmtDate } from "@/lib/programTracker/date";
 import { ArchiveRow } from "@/lib/programTracker/types";
 import { requireSection } from "@/lib/auth/access";
@@ -19,8 +20,8 @@ export default async function GymArchivePage() {
   let data: ArchiveRow[] | null = null;
   let error: { message: string } | null = null;
   try {
-    const supabase = createProgramTrackerAdminClient();
-    const res = await supabase.from("archive").select("*").eq("archive_type", "block_complete").order("archived_at", { ascending: false });
+    const supabase = await createClient();
+    const res = await supabase.from(GYM_TABLES.archive).select("*").eq("archive_type", "block_complete").order("archived_at", { ascending: false });
     data = res.data as ArchiveRow[] | null;
     error = res.error;
   } catch (e) {

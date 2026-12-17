@@ -6,10 +6,9 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { AGENDA_DEFS, Meeting } from "@/lib/programTracker/types";
 import { fmtDate } from "@/lib/programTracker/date";
 
-// No live push from the database here (this reads/writes the Program
-// Tracker's Supabase project through our own server, not a direct browser
-// connection — see lib/programTracker/supabaseAdmin.ts) — so two people's
-// saves are kept safe with two things instead: merge_meeting_note merges
+// No live push from the database here (reads/writes go through our own
+// server routes, not a direct browser connection) — so two people's
+// saves are kept safe with two things instead: gym_merge_meeting_note merges
 // just the one changed box atomically in Postgres (same fix already applied
 // to the standalone site's identical race), and this page polls for other
 // people's saves periodically and on window focus, skipping whichever box

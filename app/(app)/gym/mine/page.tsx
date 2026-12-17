@@ -1,9 +1,7 @@
 import { PageHeader } from "@/components/nav/PageHeader";
 import { MembersTable } from "@/components/programTracker/MembersTable";
-import { createProgramTrackerAdminClient } from "@/lib/programTracker/supabaseAdmin";
 import { createClient } from "@/lib/supabase/server";
-import { calcDueStatus, holdEndOf, effectiveStatus } from "@/lib/programTracker/date";
-import { coachNameForUser } from "@/lib/programTracker/coach";
+import { coachNameForLogin, currentMembersQuery, withLiveDueStatus } from "@/lib/programTracker/db";
 import { Member } from "@/lib/programTracker/types";
 import { requireSection } from "@/lib/auth/access";
 
@@ -13,22 +11,21 @@ export default async function MyListPage() {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const coach = coachNameForUser(user?.email);
+  const coach = await coachNameForLogin(supabase, user?.email);
 
   let data: Member[] | null = [];
   let error: { message: string } | null = null;
   if (coach) {
     try {
-      const trackerSupabase = createProgramTrackerAdminClient();
-      const res = await trackerSupabase.from("members").select("*").eq("coach", coach);
-      data = res.data as Member[] | null;
+      const res = await currentMembersQuery(supabase).eq("coach", coach);
+      data = res.data as unknown as Member[] | null;
       error = res.error;
     } catch (e) {
       error = { message: e instanceof Error ? e.message : "Unknown error" };
     }
   }
 
-  const members: Member[] = ((data ?? []) as Member[]).map((m) => ({ ...m, due_status: calcDueStatus(m.next_due, effectiveStatus(m), holdEndOf(m)) }));
+  const members = withLiveDueStatus((data ?? []) as Member[]);
 
   return (
     <>

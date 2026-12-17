@@ -2,9 +2,9 @@ import { PageHeader } from "@/components/nav/PageHeader";
 import { createClient } from "@/lib/supabase/server";
 import { myProvider, getMyProviderHistory, getMyMeetingNotes } from "@/lib/providerIdentity";
 import { getRoleTargets } from "@/lib/clinicData";
-import { coachNameForUser } from "@/lib/programTracker/coach";
-import { createProgramTrackerAdminClient } from "@/lib/programTracker/supabaseAdmin";
-import { calcDueStatus, holdEndOf, effectiveStatus } from "@/lib/programTracker/date";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { coachNameForLogin, currentMembersQuery, withLiveDueStatus } from "@/lib/programTracker/db";
+import { effectiveStatus } from "@/lib/programTracker/date";
 import { Member } from "@/lib/programTracker/types";
 import { MyStatsCharts } from "@/components/me/MyStatsCharts";
 import { MyGoalsCard } from "@/components/me/MyGoalsCard";
@@ -28,7 +28,8 @@ export default async function MyDashboardPage({ searchParams }: { searchParams: 
 
   const [{ provider, error: providerLookupError }, coach] = await Promise.all([
     myProvider(user?.email),
-    Promise.resolve(coachNameForUser(user?.email)),
+    // Admin client: a coach may not hold the Adjust Gym grant, but always sees their own counts.
+    coachNameForLogin(createAdminClient(), user?.email),
   ]);
 
   if (providerLookupError) {
@@ -101,12 +102,13 @@ export default async function MyDashboardPage({ searchParams }: { searchParams: 
   let gymCounts: { active: number; onHold: number; overdue: number; dueThisWeek: number } | null = null;
   let gymError: string | null = null;
   if (coach) {
-    const gymSupabase = createProgramTrackerAdminClient();
-    const { data, error } = await gymSupabase.from("members").select("*").eq("coach", coach);
+    // Admin client, scoped to this login's own coach name — same self-service pattern as myProvider().
+    const gymSupabase = createAdminClient();
+    const { data, error } = await currentMembersQuery(gymSupabase).eq("coach", coach);
     if (error) {
       gymError = error.message;
     } else {
-      const members: Member[] = ((data ?? []) as Member[]).map((m) => ({ ...m, due_status: calcDueStatus(m.next_due, effectiveStatus(m), holdEndOf(m)) }));
+      const members = withLiveDueStatus((data ?? []) as unknown as Member[]);
       gymCounts = {
         active: members.filter((m) => effectiveStatus(m) === "Active").length,
         onHold: members.filter((m) => effectiveStatus(m) === "Hold").length,

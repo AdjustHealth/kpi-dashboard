@@ -1,6 +1,7 @@
 import { PageHeader } from "@/components/nav/PageHeader";
 import { MeetingNotes } from "@/components/programTracker/MeetingNotes";
-import { createProgramTrackerAdminClient } from "@/lib/programTracker/supabaseAdmin";
+import { createClient } from "@/lib/supabase/server";
+import { GYM_TABLES } from "@/lib/programTracker/db";
 import { Meeting } from "@/lib/programTracker/types";
 import { requireSection } from "@/lib/auth/access";
 
@@ -9,8 +10,8 @@ export default async function MeetingsPage() {
   let data: Meeting[] | null = null;
   let error: { message: string } | null = null;
   try {
-    const supabase = createProgramTrackerAdminClient();
-    const res = await supabase.from("meetings").select("*").order("meeting_date", { ascending: false });
+    const supabase = await createClient();
+    const res = await supabase.from(GYM_TABLES.meetings).select("*").order("meeting_date", { ascending: false });
     data = res.data as Meeting[] | null;
     error = res.error;
   } catch (e) {

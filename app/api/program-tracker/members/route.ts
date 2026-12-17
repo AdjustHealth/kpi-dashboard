@@ -1,29 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createProgramTrackerAdminClient } from "@/lib/programTracker/supabaseAdmin";
+import { createClient } from "@/lib/supabase/server";
 import { requireSection } from "@/lib/requireLogin";
 import { addWeeks, calcDueStatus, holdEndOf, effectiveStatus } from "@/lib/programTracker/date";
-import { Member, MemberInput } from "@/lib/programTracker/types";
+import { GYM_TABLES, currentMembersQuery, withLiveDueStatus } from "@/lib/programTracker/db";
+import { Member, MemberInput, isEditableStatus } from "@/lib/programTracker/types";
 
 export async function GET(request: NextRequest) {
   const unauthorized = await requireSection("adjust_gym");
   if (unauthorized) return unauthorized;
 
   const coach = request.nextUrl.searchParams.get("coach");
-  const supabase = createProgramTrackerAdminClient();
-  let query = supabase.from("members").select("*");
+  const supabase = await createClient();
+  let query = currentMembersQuery(supabase);
   if (coach) query = query.eq("coach", coach);
   const { data, error } = await query;
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
-  // due_status is recomputed live, never trusted from the stored column —
-  // it depends on today's date and hold_end, so a stored value goes stale
-  // the moment time passes without anyone re-saving the row.
-  const members: Member[] = ((data ?? []) as Member[]).map((m) => ({
-    ...m,
-    due_status: calcDueStatus(m.next_due, effectiveStatus(m), holdEndOf(m)),
-  }));
-
-  return NextResponse.json({ data: members });
+  return NextResponse.json({ data: withLiveDueStatus((data ?? []) as unknown as Member[]) });
 }
 
 export async function POST(request: NextRequest) {
@@ -32,10 +25,11 @@ export async function POST(request: NextRequest) {
 
   const body = (await request.json()) as MemberInput;
   if (!body.name?.trim()) return NextResponse.json({ error: "Name is required" }, { status: 400 });
+  if (!isEditableStatus(body.status)) return NextResponse.json({ error: "Status must be Active or Hold" }, { status: 400 });
 
   const weeks = body.block_weeks || 4;
   const computedNextDue = body.block_start ? addWeeks(body.block_start, weeks) : null;
-  const holdStart = body.status === "Hold" ? body.hold_start : null;
+  const holdStart = body.status === "Hold" ? body.hold_start || null : null;
   const holdWeeks = body.status === "Hold" ? body.hold_weeks : null;
   const dueStatus = calcDueStatus(
     computedNextDue,
@@ -43,9 +37,9 @@ export async function POST(request: NextRequest) {
     holdEndOf({ hold_start: holdStart, hold_weeks: holdWeeks })
   );
 
-  const supabase = createProgramTrackerAdminClient();
+  const supabase = await createClient();
   const { data, error } = await supabase
-    .from("members")
+    .from(GYM_TABLES.members)
     .insert({
       name: body.name.trim(),
       coach: body.coach || null,

@@ -1,7 +1,8 @@
 import { PageHeader } from "@/components/nav/PageHeader";
 import { CoachBadge } from "@/components/programTracker/badges";
 import { ColorKpiTile, KPI_ICON_PATHS } from "@/components/ui/ColorKpiTile";
-import { createProgramTrackerAdminClient } from "@/lib/programTracker/supabaseAdmin";
+import { createClient } from "@/lib/supabase/server";
+import { currentMembersQuery } from "@/lib/programTracker/db";
 import { calcDueStatus, holdEndOf, effectiveStatus } from "@/lib/programTracker/date";
 import { Member, PROGRAM_TRACKER_COACHES, PROGRAM_TRACKER_PAID_TYPES, PROGRAM_TRACKER_TYPES, normType } from "@/lib/programTracker/types";
 import { requireSection } from "@/lib/auth/access";
@@ -12,9 +13,9 @@ export default async function GymDashboardPage() {
   let data: Member[] | null = null;
   let error: { message: string } | null = null;
   try {
-    const supabase = createProgramTrackerAdminClient();
-    const res = await supabase.from("members").select("*");
-    data = res.data as Member[] | null;
+    const supabase = await createClient();
+    const res = await currentMembersQuery(supabase);
+    data = res.data as unknown as Member[] | null;
     error = res.error;
   } catch (e) {
     error = { message: e instanceof Error ? e.message : "Unknown error" };

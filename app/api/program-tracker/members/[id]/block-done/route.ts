@@ -1,18 +1,29 @@
 import { NextResponse } from "next/server";
-import { createProgramTrackerAdminClient } from "@/lib/programTracker/supabaseAdmin";
+import { createClient } from "@/lib/supabase/server";
 import { requireSection } from "@/lib/requireLogin";
 import { addWeeks, calcDueStatus, nextMonday, effectiveStatus } from "@/lib/programTracker/date";
+import { GYM_TABLES } from "@/lib/programTracker/db";
 import { Member } from "@/lib/programTracker/types";
 
-/** Archives the current block, then rolls block_start to next Monday and next_due forward — same as the Program Tracker's own "✓ Done" button. */
+/**
+ * "✓ Done": archives the current block, then rolls block_start to next
+ * Monday and next_due forward. The archive + roll happen in one transaction
+ * (gym_complete_block), so a failure can never leave one without the other.
+ */
 export async function POST(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const unauthorized = await requireSection("adjust_gym");
   if (unauthorized) return unauthorized;
   const { id } = await params;
 
-  const supabase = createProgramTrackerAdminClient();
-  const { data: member, error: fetchError } = await supabase.from("members").select("*").eq("id", id).single();
-  if (fetchError || !member) return NextResponse.json({ error: fetchError?.message ?? "Member not found" }, { status: 404 });
+  const supabase = await createClient();
+  const { data: member, error: fetchError } = await supabase
+    .from(GYM_TABLES.members)
+    .select("*")
+    .eq("id", id)
+    .is("cancelled_at", null)
+    .maybeSingle();
+  if (fetchError) return NextResponse.json({ error: fetchError.message }, { status: 500 });
+  if (!member) return NextResponse.json({ error: "Member not found" }, { status: 404 });
   const m = member as Member;
 
   const weeks = m.block_weeks || 4;
@@ -20,27 +31,13 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
   const newNextDue = addWeeks(newStart, weeks);
   const newDueStatus = calcDueStatus(newNextDue, effectiveStatus(m), null);
 
-  const { error: archiveError } = await supabase.from("archive").insert({
-    member_id: m.id,
-    name: m.name,
-    coach: m.coach,
-    type: m.type,
-    status: m.status,
-    block_start: m.block_start,
-    block_weeks: weeks,
-    next_due: m.next_due,
-    notes: m.notes,
-    archive_type: "block_complete",
+  const { data, error } = await supabase.rpc("gym_complete_block", {
+    p_member_id: id,
+    p_new_start: newStart,
+    p_new_next_due: newNextDue,
+    p_new_due_status: newDueStatus,
   });
-  if (archiveError) return NextResponse.json({ error: archiveError.message }, { status: 500 });
-
-  const { data, error: updateError } = await supabase
-    .from("members")
-    .update({ block_start: newStart, next_due: newNextDue, due_status: newDueStatus, updated_at: new Date().toISOString() })
-    .eq("id", id)
-    .select()
-    .single();
-  if (updateError) return NextResponse.json({ error: updateError.message }, { status: 500 });
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
   return NextResponse.json({ data });
 }

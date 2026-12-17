@@ -21,6 +21,11 @@ CSS, deployable to Vercel.
 - `supabase/migrations/0001_init.sql` — full schema, RLS policies, and a
   storage bucket for uploaded Nookal reports. Seeds the two current senior
   physios (Sam Johnson, Marcio dos Santos) with their real specialty KPIs.
+- Adjust Gym (`app/(app)/gym`, `app/api/program-tracker`,
+  `lib/programTracker`) — its data lives in the `gym_*` tables from
+  `supabase/migrations/0081_adjust_gym_tables.sql`. Moving it there from
+  the old Program Tracker database is a one-off step described in
+  `docs/gym-cutover.md`.
 - `app/(app)/*` — the app itself, one folder per sidebar item (Dashboard,
   Weekly Input, Clinic ▸ Revenue/Clinic Health/Specialty Services,
   Providers, Admin, Senior Physio, Targets, Settings).
