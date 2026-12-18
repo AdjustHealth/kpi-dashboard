@@ -46,12 +46,10 @@ const ADJUST_GYM_GROUP: NavGroup = {
   label: "Adjust Gym",
   colorKey: "adjust_gym",
   items: [
-    { label: "Dashboard", href: "/gym/dashboard", description: "Headline counts and workload by coach" },
-    { label: "My List", href: "/gym/mine", description: "Your own clients, sortable" },
-    { label: "All Members", href: "/gym", description: "Every client block and due date" },
+    { label: "Dashboard", href: "/gym/dashboard", description: "Paid members, what needs programming, coach workload" },
+    { label: "My List", href: "/gym/mine", description: "Your week: overdue, due by Monday, holds ending" },
+    { label: "Members", href: "/gym", description: "Everyone, plus on hold, cancelled and block history" },
     { label: "Meeting Notes", href: "/gym/meetings", description: "Weekly agenda and notes" },
-    { label: "Archive", href: "/gym/archive", description: "Completed blocks history" },
-    { label: "Cancelled", href: "/gym/cancelled", description: "Members removed from the tracker" },
     { label: "Rules", href: "/gym/rules", description: "Programming standards reference" },
   ],
 };
