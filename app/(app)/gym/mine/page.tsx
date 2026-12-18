@@ -1,5 +1,5 @@
 import { PageHeader } from "@/components/nav/PageHeader";
-import { MembersTable } from "@/components/programTracker/MembersTable";
+import { MyWeek } from "@/components/programTracker/MyWeek";
 import { createClient } from "@/lib/supabase/server";
 import { coachNameForLogin, currentMembersQuery, withLiveDueStatus } from "@/lib/programTracker/db";
 import { Member } from "@/lib/programTracker/types";
@@ -29,19 +29,16 @@ export default async function MyListPage() {
 
   return (
     <>
-      <PageHeader title="My List" subtitle={coach ? `Members assigned to ${coach}.` : undefined} showWeekSelector={false} />
-      <div className="p-8">
-        {!coach ? (
-          <p className="text-sm text-muted">
-            Couldn&apos;t match your login to a coach name on the Program Tracker. If you are a coach, let Michael know so this can be pointed at the
-            right name.
-          </p>
-        ) : error ? (
-          <p className="text-sm text-danger">Could not load members: {error.message}</p>
-        ) : (
-          <MembersTable initialMembers={members} coach={coach} />
-        )}
-      </div>
+      <PageHeader title="My week" subtitle={coach ? "What needs programming, and who's coming back from hold." : undefined} showWeekSelector={false} />
+      {!coach ? (
+        <p className="p-8 text-sm text-muted">
+          Couldn&apos;t match your login to a coach name. If you are a coach, let Michael know so your login can be linked to your name.
+        </p>
+      ) : error ? (
+        <p className="p-8 text-sm text-danger">Could not load members: {error.message}</p>
+      ) : (
+        <MyWeek initialMembers={members} coach={coach} />
+      )}
     </>
   );
 }

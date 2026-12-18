@@ -24,7 +24,8 @@ Gym between steps 3 and 6.
    `members`, `archive` and `meetings` to CSV (Table Editor → Export) and keep
    the files somewhere private.
 2. **Create the new tables.** In the main project's SQL Editor, run all of
-   `supabase/migrations/0081_adjust_gym_tables.sql`. Nothing reads these
+   `supabase/migrations/0081_adjust_gym_tables.sql`, then all of
+   `supabase/migrations/0082_gym_weekly_snapshots.sql`. Nothing reads these
    tables yet, so this is safe while the current version is live.
 3. **Dry run.** `node --env-file=.env.local scripts/copy-gym-data.mjs`
    It only reads. It prints the row counts and lists any rows that would not
@@ -35,8 +36,9 @@ Gym between steps 3 and 6.
    archive row and meeting arrived and that the number of current members
    matches. It must end with "Check passed". It is safe to run again.
 5. **Deploy this branch** (merge it, so Vercel redeploys).
-6. **Spot-check in Adjust Health OS:** All Members count, one coach's My List,
-   the Dashboard tiles, Archive, Cancelled, last week's meeting notes, and the
+6. **Spot-check in Adjust Health OS:** the Members count, one coach's My List,
+   the Dashboard's paid members, the Cancelled and Block history tabs on
+   Members, last week's meeting notes, and the
    Paid Gym Members tile on Revenue. Edit one member's notes and save it.
 7. **Remove the old connection.** Delete `PROGRAM_TRACKER_SUPABASE_URL` and
    `PROGRAM_TRACKER_SUPABASE_SERVICE_ROLE_KEY` from Vercel's environment
