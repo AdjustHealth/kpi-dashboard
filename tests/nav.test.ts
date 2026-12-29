@@ -23,6 +23,7 @@ describe("buildNav", () => {
       "Adjust Gym",
       "Assessment Tool",
       "Consultation Templates",
+      "Marketing",
       "Configuration",
     ]);
   });

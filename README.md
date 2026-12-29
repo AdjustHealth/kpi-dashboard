@@ -24,6 +24,12 @@ CSS, deployable to Vercel.
 - `app/(app)/*` — the app itself, one folder per sidebar item (Dashboard,
   Weekly Input, Clinic ▸ Revenue/Clinic Health/Specialty Services,
   Providers, Admin, Senior Physio, Targets, Settings).
+- `lib/highlevel/*` — GoHighLevel (Meta/Google ad) integration: pulls leads
+  and ad spend via its API on a schedule (`app/api/highlevel-sync`), mirrors
+  `lib/nookal/`'s architecture but via live API calls instead of CSV upload.
+  Phase 1 only (lead counts + ad spend) — see the module's own comments for
+  why lead→booking matching and revenue/profit are a deliberately separate,
+  not-yet-started phase.
 
 ## Local setup
 
@@ -55,6 +61,18 @@ CSS, deployable to Vercel.
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
    - `SUPABASE_SERVICE_ROLE_KEY` (server-only; keep this secret)
 
+   For the GoHighLevel integration (Marketing section, `lib/highlevel/*`),
+   also add:
+   - `HIGHLEVEL_API_TOKEN` — a Private Integration Token from the clinic's
+     GoHighLevel sub-account (Settings → Private Integrations), scoped to
+     `contacts.readonly`, `opportunities.readonly` and `adPublishing.readonly`.
+   - `HIGHLEVEL_LOCATION_ID` — that sub-account's location id (visible in its
+     GoHighLevel URL, `/v2/location/<this>/...`).
+   - `HIGHLEVEL_SYNC_SECRET` — any random string; lets Vercel Cron (see
+     `vercel.json`) call `/api/highlevel-sync` without a director session. A
+     director can also trigger a sync manually from the Marketing page, which
+     doesn't need this secret.
+
 4. **Run it**
 
    ```bash
@@ -68,9 +86,11 @@ CSS, deployable to Vercel.
 
 1. Push this repo to GitHub (already done if you're reading this from the
    repo) and import it into a new Vercel project.
-2. In the Vercel project's **Environment Variables**, add the same three
-   variables from step 3 above.
+2. In the Vercel project's **Environment Variables**, add the same
+   variables from step 3 above (including the three `HIGHLEVEL_*` ones, if
+   using that integration).
 3. Deploy. Every push to the connected branch redeploys automatically.
+   `vercel.json`'s cron schedule only takes effect once deployed on Vercel.
 
 ## Testing
 

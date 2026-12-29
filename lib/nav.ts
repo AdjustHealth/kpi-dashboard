@@ -40,6 +40,10 @@ export const SECTION_COLORS: Record<Section, string> = {
   // below), not a narrower view of Team the way specialty_services is of
   // Clinic Reports, since a login can have one without the other either way.
   clinical_training: "#57d879",
+  // Its own stop further along the gradient — marketing is run by the
+  // director and his business partner, not clinical staff, so it doesn't
+  // share a colour with any clinic/team area.
+  marketing: "#2fd39e",
 };
 
 const ADJUST_GYM_GROUP: NavGroup = {
@@ -132,6 +136,12 @@ const CLINICAL_TRAINING_GROUP: NavGroup = {
   items: [{ label: "Clinical Training", href: "/training", description: "Topics by group, tracked per person" }],
 };
 
+const MARKETING_GROUP: NavGroup = {
+  label: "Marketing",
+  colorKey: "marketing",
+  items: [{ label: "Overview", href: "/marketing", description: "Leads and ad spend from GoHighLevel" }],
+};
+
 const CONFIGURATION_GROUP: NavGroup = {
   label: "Configuration",
   items: [
@@ -200,6 +210,7 @@ export function buildNav(access: AccessContext): NavGroup[] {
   if (hasSection(access, "clinical_training")) groups.push(CLINICAL_TRAINING_GROUP);
   if (hasSection(access, "adjust_gym")) groups.push(ADJUST_GYM_GROUP);
   if (hasSection(access, "assessment_tool")) groups.push(ASSESSMENT_TOOL_GROUP, CONSULTATION_TEMPLATES_GROUP);
+  if (hasSection(access, "marketing")) groups.push(MARKETING_GROUP);
   if (access.isDirector) groups.push(CONFIGURATION_GROUP);
 
   return groups;

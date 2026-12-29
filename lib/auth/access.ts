@@ -17,6 +17,7 @@ export const SECTIONS = [
   "assessment_tool",
   "specialty_services",
   "clinical_training",
+  "marketing",
 ] as const;
 export type Section = (typeof SECTIONS)[number];
 
