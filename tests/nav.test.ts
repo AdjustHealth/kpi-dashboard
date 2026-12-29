@@ -24,9 +24,19 @@ describe("buildNav", () => {
       "Assessment Tool",
       "Consultation Templates",
       "Marketing",
-      "Referral Tracker",
       "Configuration",
     ]);
+  });
+
+  it("combines Marketing and Referral Tracker into one nav group, each independently grantable", () => {
+    const marketingOnly = buildNav(access({ allowedSections: ["marketing"] }));
+    expect(marketingOnly.find((g) => g.label === "Marketing")?.items.map((i) => i.label)).toEqual(["Overview"]);
+
+    const referralsOnly = buildNav(access({ allowedSections: ["referrals"] }));
+    expect(referralsOnly.find((g) => g.label === "Marketing")?.items.map((i) => i.label)).toEqual(["Referral Tracker"]);
+
+    const both = buildNav(access({ allowedSections: ["marketing", "referrals"] }));
+    expect(both.find((g) => g.label === "Marketing")?.items.map((i) => i.label)).toEqual(["Overview", "Referral Tracker"]);
   });
 
   it("gives a login with no grants only Overview", () => {
