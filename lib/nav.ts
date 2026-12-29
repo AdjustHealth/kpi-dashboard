@@ -44,11 +44,13 @@ export const SECTION_COLORS: Record<Section, string> = {
   // director and his business partner, not clinical staff, so it doesn't
   // share a colour with any clinic/team area.
   marketing: "#2fd39e",
-  // Admin's day-to-day follow-up workflow, not an analysis tool — deliberately
-  // its own stop/area rather than sharing Marketing's colour, since the
-  // director wants GoHighLevel's raw ad data (Marketing) and this tracker
-  // kept visually/organisationally separate.
-  referrals: "#1fc9c9",
+  // Never actually looked up — the Referral Tracker nav item nests inside
+  // marketingGroup() below and uses Marketing's own colour, so the two
+  // GoHighLevel-adjacent pages read as one area in the sidebar (per the
+  // director's "too many side tabs" feedback) while staying independently
+  // grantable sections underneath. Present only because SECTION_COLORS is
+  // a Record over every Section.
+  referrals: "#2fd39e",
 };
 
 const ADJUST_GYM_GROUP: NavGroup = {
@@ -141,17 +143,25 @@ const CLINICAL_TRAINING_GROUP: NavGroup = {
   items: [{ label: "Clinical Training", href: "/training", description: "Topics by group, tracked per person" }],
 };
 
-const MARKETING_GROUP: NavGroup = {
-  label: "Marketing",
-  colorKey: "marketing",
-  items: [{ label: "Overview", href: "/marketing", description: "Leads and ad spend from GoHighLevel" }],
-};
-
-const REFERRALS_GROUP: NavGroup = {
-  label: "Referral Tracker",
-  colorKey: "referrals",
-  items: [{ label: "Overview", href: "/referrals", description: "New leads and referrals, follow-up status" }],
-};
+/**
+ * One "Marketing" nav group covering both GoHighLevel pages, so the
+ * sidebar doesn't grow a separate top-level entry per sub-feature (per the
+ * director's own "don't want too many side tabs" request) — but each item
+ * still shows up independently of the other's grant, since "marketing"
+ * (ad spend, director/Anika's own analysis) and "referrals" (admin's daily
+ * follow-up tracker) stay separately grantable sections, same as how
+ * clinicReportsGroup below builds one group from more than one grant.
+ */
+function marketingGroup(access: AccessContext): NavGroup | null {
+  const items: NavItem[] = [];
+  if (hasSection(access, "marketing")) {
+    items.push({ label: "Overview", href: "/marketing", description: "Leads and ad spend from GoHighLevel" });
+  }
+  if (hasSection(access, "referrals")) {
+    items.push({ label: "Referral Tracker", href: "/referrals", description: "New leads and referrals, follow-up status" });
+  }
+  return items.length > 0 ? { label: "Marketing", colorKey: "marketing", items } : null;
+}
 
 const CONFIGURATION_GROUP: NavGroup = {
   label: "Configuration",
@@ -221,8 +231,8 @@ export function buildNav(access: AccessContext): NavGroup[] {
   if (hasSection(access, "clinical_training")) groups.push(CLINICAL_TRAINING_GROUP);
   if (hasSection(access, "adjust_gym")) groups.push(ADJUST_GYM_GROUP);
   if (hasSection(access, "assessment_tool")) groups.push(ASSESSMENT_TOOL_GROUP, CONSULTATION_TEMPLATES_GROUP);
-  if (hasSection(access, "marketing")) groups.push(MARKETING_GROUP);
-  if (hasSection(access, "referrals")) groups.push(REFERRALS_GROUP);
+  const marketing = marketingGroup(access);
+  if (marketing) groups.push(marketing);
   if (access.isDirector) groups.push(CONFIGURATION_GROUP);
 
   return groups;
