@@ -44,6 +44,11 @@ export const SECTION_COLORS: Record<Section, string> = {
   // director and his business partner, not clinical staff, so it doesn't
   // share a colour with any clinic/team area.
   marketing: "#2fd39e",
+  // Admin's day-to-day follow-up workflow, not an analysis tool — deliberately
+  // its own stop/area rather than sharing Marketing's colour, since the
+  // director wants GoHighLevel's raw ad data (Marketing) and this tracker
+  // kept visually/organisationally separate.
+  referrals: "#1fc9c9",
 };
 
 const ADJUST_GYM_GROUP: NavGroup = {
@@ -142,6 +147,12 @@ const MARKETING_GROUP: NavGroup = {
   items: [{ label: "Overview", href: "/marketing", description: "Leads and ad spend from GoHighLevel" }],
 };
 
+const REFERRALS_GROUP: NavGroup = {
+  label: "Referral Tracker",
+  colorKey: "referrals",
+  items: [{ label: "Overview", href: "/referrals", description: "New leads and referrals, follow-up status" }],
+};
+
 const CONFIGURATION_GROUP: NavGroup = {
   label: "Configuration",
   items: [
@@ -211,6 +222,7 @@ export function buildNav(access: AccessContext): NavGroup[] {
   if (hasSection(access, "adjust_gym")) groups.push(ADJUST_GYM_GROUP);
   if (hasSection(access, "assessment_tool")) groups.push(ASSESSMENT_TOOL_GROUP, CONSULTATION_TEMPLATES_GROUP);
   if (hasSection(access, "marketing")) groups.push(MARKETING_GROUP);
+  if (hasSection(access, "referrals")) groups.push(REFERRALS_GROUP);
   if (access.isDirector) groups.push(CONFIGURATION_GROUP);
 
   return groups;
