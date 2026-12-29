@@ -46,6 +46,37 @@ function toLeadRow(contact: HighLevelContact): LeadRow {
   };
 }
 
+interface ReferralRow {
+  highlevel_lead_id: string;
+  category: "ad_lead";
+  platform: string | null;
+  first_name: string | null;
+  last_name: string | null;
+  phone: string | null;
+  phone_normalized: string | null;
+  referral_date: string;
+}
+
+/**
+ * One Referral Tracker row per GoHighLevel lead (see migration
+ * 0084_referral_tracker.sql) — inserted with ignoreDuplicates so a re-sync
+ * never touches a row again once it exists, leaving admin's own follow-up
+ * edits (outcome, call dates, notes...) alone forever after creation.
+ */
+function toReferralRow(contact: HighLevelContact): ReferralRow {
+  const attribution = firstAttribution(contact);
+  return {
+    highlevel_lead_id: contact.id,
+    category: "ad_lead",
+    platform: attribution?.utmSource ?? null,
+    first_name: contact.firstName ?? null,
+    last_name: contact.lastName ?? null,
+    phone: contact.phone ?? null,
+    phone_normalized: normalizePhone(contact.phone),
+    referral_date: contact.dateAdded.slice(0, 10),
+  };
+}
+
 export interface SyncLeadsResult {
   fetched: number;
   upserted: number;
@@ -77,6 +108,12 @@ export async function syncLeadsSince(supabase: SupabaseClient, sinceDate: string
       const { error } = await supabase.from("highlevel_leads").upsert(rows, { onConflict: "id" });
       if (error) throw new Error(`Failed to upsert highlevel_leads: ${error.message}`);
       upserted += rows.length;
+
+      const referralRows = inWindow.map(toReferralRow);
+      const { error: referralError } = await supabase
+        .from("referrals")
+        .upsert(referralRows, { onConflict: "highlevel_lead_id", ignoreDuplicates: true });
+      if (referralError) throw new Error(`Failed to create referrals rows: ${referralError.message}`);
     }
 
     const oldestOnPage = page.contacts[page.contacts.length - 1];

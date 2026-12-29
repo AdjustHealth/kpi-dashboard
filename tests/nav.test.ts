@@ -24,6 +24,7 @@ describe("buildNav", () => {
       "Assessment Tool",
       "Consultation Templates",
       "Marketing",
+      "Referral Tracker",
       "Configuration",
     ]);
   });

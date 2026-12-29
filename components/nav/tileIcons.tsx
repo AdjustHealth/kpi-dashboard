@@ -32,6 +32,7 @@ const ICONS: Record<string, ReactNode> = {
   "/training": <><path d="M4 5.5a2 2 0 0 1 2-2h5v17H6a2 2 0 0 1-2-2Z" /><path d="M20 5.5a2 2 0 0 0-2-2h-5v17h5a2 2 0 0 0 2-2Z" /></>,
   "/targets": <><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="4" /><circle cx="12" cy="12" r="0.5" /></>,
   "/marketing": <><path d="M3 11v2a2 2 0 0 0 2 2h1l3 4v-6m-4 0h4l7-4v12l-7-4H6a2 2 0 0 1-2-2v-2Z" /><path d="M19 9a3 3 0 0 1 0 6" /></>,
+  "/referrals": <><path d="M22 12h-4l-3 9L9 3l-3 9H2" /></>,
   "/settings": (
     <>
       <circle cx="12" cy="12" r="3" />
@@ -74,6 +75,7 @@ const SECTION_ICONS: Record<Section, ReactNode> = {
   specialty_services: ICONS["/clinic/specialty"],
   clinical_training: ICONS["/training"],
   marketing: ICONS["/marketing"],
+  referrals: ICONS["/referrals"],
 };
 
 export function SectionIcon({
