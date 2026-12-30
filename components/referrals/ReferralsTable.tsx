@@ -24,21 +24,24 @@ const FLAG_LABEL: Record<"needs_first_call" | "follow_up_overdue", string> = {
   follow_up_overdue: "Follow-up overdue",
 };
 
-/** Referral type is free text (EPC, DVA, Workcover, NDIS, "Direct
- * referral"...), not a fixed enum — matched case-insensitively so a colour
- * still shows up regardless of how admin happened to type it. */
-const REFERRAL_TYPE_COLORS: { match: RegExp; color: string; bg: string }[] = [
-  { match: /epc/i, color: "#eab308", bg: "color-mix(in srgb, #eab308 15%, transparent)" },
-  { match: /dva/i, color: "#f97316", bg: "color-mix(in srgb, #f97316 15%, transparent)" },
-  { match: /work ?cover|w\/c/i, color: "#22c55e", bg: "color-mix(in srgb, #22c55e 15%, transparent)" },
-  { match: /ndis/i, color: "#9ca3af", bg: "color-mix(in srgb, #9ca3af 15%, transparent)" },
-  { match: /gym/i, color: "#ef4444", bg: "color-mix(in srgb, #ef4444 15%, transparent)" },
-  { match: /direct/i, color: "var(--color-muted)", bg: "var(--color-surface-raised)" },
-];
+/** Referral type — a fixed set now (was free text), matching the admin
+ * team's own old sheet dropdown exactly, so it's a dropdown rather than a
+ * blank box to type into. */
+export const REFERRAL_TYPES = ["EPC", "DVA", "Workcover", "NDIS", "Gym membership", "Direct referral"];
+
+const REFERRAL_TYPE_STYLE: Record<string, { color: string; bg: string }> = {
+  EPC: { color: "#eab308", bg: "color-mix(in srgb, #eab308 15%, transparent)" },
+  DVA: { color: "#f97316", bg: "color-mix(in srgb, #f97316 15%, transparent)" },
+  Workcover: { color: "#22c55e", bg: "color-mix(in srgb, #22c55e 15%, transparent)" },
+  NDIS: { color: "#9ca3af", bg: "color-mix(in srgb, #9ca3af 15%, transparent)" },
+  "Gym membership": { color: "#ef4444", bg: "color-mix(in srgb, #ef4444 15%, transparent)" },
+  "Direct referral": { color: "var(--color-muted)", bg: "var(--color-surface-raised)" },
+};
+
+const REFERRAL_TYPE_FALLBACK = { color: "var(--color-muted)", bg: "var(--color-surface-raised)" };
 
 function referralTypeStyle(value: string | null): { color: string; bg: string } {
-  const found = value ? REFERRAL_TYPE_COLORS.find((r) => r.match.test(value)) : null;
-  return found ?? { color: "var(--color-muted)", bg: "var(--color-surface-raised)" };
+  return (value && REFERRAL_TYPE_STYLE[value]) || REFERRAL_TYPE_FALLBACK;
 }
 
 /** utm_source as GoHighLevel reports it on the lead ("facebook", "fb",
@@ -286,14 +289,23 @@ function ReferralTableRow({
       {showType && (
         <td className="py-2 px-3 whitespace-nowrap">
           {row.category === "other_referral" && (
-            <Input
+            <Select
               value={row.referral_type ?? ""}
-              placeholder="EPC, Gym..."
-              onChange={(e) => onChange({ ...row, referral_type: e.target.value })}
-              onBlur={(e) => patch({ referralType: e.target.value }, { referral_type: e.target.value })}
-              className="w-28 text-xs"
+              onChange={(e) => patch({ referralType: e.target.value }, { referral_type: e.target.value })}
+              className="w-32 text-xs"
               style={{ color: referralTypeStyle(row.referral_type).color, backgroundColor: referralTypeStyle(row.referral_type).bg }}
-            />
+            >
+              <option value="">—</option>
+              {/* A legacy value that predates this fixed list still shows, rather than silently disappearing */}
+              {row.referral_type && !REFERRAL_TYPES.includes(row.referral_type) && (
+                <option value={row.referral_type}>{row.referral_type}</option>
+              )}
+              {REFERRAL_TYPES.map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
+            </Select>
           )}
         </td>
       )}

@@ -1,5 +1,5 @@
 import "server-only";
-import { AdCampaignStat, HighLevelContactsPage } from "./types";
+import { AdCampaignStat, HighLevelContactsPage, HighLevelSurvey, HighLevelSurveySubmission } from "./types";
 
 const HIGHLEVEL_API_BASE = "https://services.leadconnectorhq.com";
 
@@ -176,6 +176,32 @@ export async function fetchGoogleCampaignStats(locationId: string, startDate: st
       };
     })
     .filter((r): r is AdCampaignStat => r !== null);
+}
+
+export async function fetchSurveys(locationId: string): Promise<HighLevelSurvey[]> {
+  const data = (await highlevelFetch("/surveys/", { locationId, limit: "100" }, CONTACTS_API_VERSION)) as {
+    surveys?: HighLevelSurvey[];
+  };
+  return data.surveys ?? [];
+}
+
+/** Pages through every survey submission in [sinceDate, now] — capped at 10
+ * pages (1,000 submissions) as a sanity limit, far more than this clinic's
+ * weekly ad-lead volume. */
+export async function fetchSurveySubmissionsSince(locationId: string, sinceDate: string): Promise<HighLevelSurveySubmission[]> {
+  const startAt = sinceDate.slice(0, 10);
+  const endAt = new Date().toISOString().slice(0, 10);
+  const submissions: HighLevelSurveySubmission[] = [];
+  for (let page = 1; page <= 10; page++) {
+    const data = (await highlevelFetch(
+      "/surveys/submissions",
+      { locationId, startAt, endAt, limit: "100", page: String(page) },
+      CONTACTS_API_VERSION
+    )) as { submissions?: HighLevelSurveySubmission[]; meta?: { nextPage?: number | null } };
+    submissions.push(...(data.submissions ?? []));
+    if (!data.meta?.nextPage) break;
+  }
+  return submissions;
 }
 
 function toNumber(value: string | number | undefined | null): number | null {
