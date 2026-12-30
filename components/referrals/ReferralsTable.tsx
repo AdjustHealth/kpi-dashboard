@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Input, Select, Textarea } from "@/components/ui/Field";
+import { Input, Select } from "@/components/ui/Field";
 import { referralFlag } from "@/lib/referrals";
 import { ReferralRow } from "@/components/referrals/ReferralsBoard";
 
@@ -24,8 +24,9 @@ const FLAG_LABEL: Record<"needs_first_call" | "follow_up_overdue", string> = {
   follow_up_overdue: "Follow-up overdue",
 };
 
-function dateInputValue(v: string | null): string {
-  return v ?? "";
+function formatDateShort(v: string): string {
+  const [y, m, d] = v.split("-");
+  return `${d}/${m}/${y}`;
 }
 
 export function ReferralsTable({
@@ -41,32 +42,69 @@ export function ReferralsTable({
   onDelete: (id: string) => void;
   canDelete: boolean;
 }) {
+  const hasOtherReferrals = rows.some((r) => r.category === "other_referral");
+
   return (
     <div className="overflow-x-auto">
       <table className="w-full border-collapse text-sm">
         <thead>
           <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted">
-            <th className="w-8 py-2 pl-0 pr-1 font-medium" />
-            <th className="py-2 px-3 font-medium whitespace-nowrap">Date</th>
+            <th className="w-6 py-2 pl-0 pr-1 font-medium" />
             <th className="py-2 px-3 font-medium whitespace-nowrap">Name</th>
             <th className="py-2 px-3 font-medium whitespace-nowrap">Phone</th>
-            <th className="py-2 px-3 font-medium whitespace-nowrap">Service / Type</th>
+            <th className="py-2 px-3 font-medium whitespace-nowrap">Service</th>
+            {hasOtherReferrals && <th className="py-2 px-3 font-medium whitespace-nowrap">Type</th>}
+            <th className="py-2 px-3 font-medium whitespace-nowrap text-center">Nookal</th>
+            <th className="py-2 px-3 font-medium whitespace-nowrap text-center">Phone call</th>
             <th className="py-2 px-3 font-medium whitespace-nowrap">Outcome</th>
-            <th className="py-2 px-3 font-medium whitespace-nowrap">Phone call</th>
-            <th className="py-2 px-3 font-medium whitespace-nowrap">F/U due</th>
-            <th className="py-2 px-3 font-medium whitespace-nowrap">F/U done</th>
-            <th className="py-2 px-3 font-medium whitespace-nowrap">Nookal</th>
+            <th className="py-2 px-3 font-medium whitespace-nowrap text-center">Follow-up</th>
             <th className="py-2 px-3 font-medium">Notes</th>
             {canDelete && <th className="py-2 px-3 font-medium" />}
           </tr>
         </thead>
         <tbody>
           {rows.map((row) => (
-            <ReferralTableRow key={row.id} row={row} today={today} onChange={onChange} onDelete={onDelete} canDelete={canDelete} />
+            <ReferralTableRow
+              key={row.id}
+              row={row}
+              today={today}
+              onChange={onChange}
+              onDelete={onDelete}
+              canDelete={canDelete}
+              showType={hasOtherReferrals}
+            />
           ))}
         </tbody>
       </table>
     </div>
+  );
+}
+
+/** A process step that's either not done, or done on a specific date — the
+ * only thing admin interacts with is the checkbox; the date is stamped
+ * automatically (today, client-side optimistic + whatever the server
+ * confirms) and only ever shown as a tooltip. Matches the director's "don't
+ * date anything, just tick the box" request. */
+function StepCheckbox({
+  label,
+  done,
+  date,
+  onToggle,
+}: {
+  label: string;
+  done: boolean;
+  date: string | null;
+  onToggle: (checked: boolean) => void;
+}) {
+  return (
+    <input
+      type="checkbox"
+      aria-label={label}
+      title={done && date ? `${label} — ${formatDateShort(date)}` : label}
+      checked={done}
+      onChange={(e) => onToggle(e.target.checked)}
+      className="h-4 w-4 cursor-pointer rounded border-border bg-surface-raised accent-[color:var(--color-accent)]"
+    />
   );
 }
 
@@ -76,12 +114,14 @@ function ReferralTableRow({
   onChange,
   onDelete,
   canDelete,
+  showType,
 }: {
   row: ReferralRow;
   today: string;
   onChange: (row: ReferralRow) => void;
   onDelete: (id: string) => void;
   canDelete: boolean;
+  showType: boolean;
 }) {
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -120,8 +160,8 @@ function ReferralTableRow({
   const name = [row.first_name, row.last_name].filter(Boolean).join(" ") || "—";
 
   return (
-    <tr className={`border-b border-border/60 last:border-0 align-top transition-opacity ${saving ? "opacity-60" : ""}`}>
-      <td className="w-8 py-2 pl-0 pr-1">
+    <tr className={`border-b border-border/60 last:border-0 transition-opacity ${saving ? "opacity-60" : ""}`}>
+      <td className="w-6 py-2 pl-0 pr-1">
         {flag && (
           <span
             title={FLAG_LABEL[flag]}
@@ -131,35 +171,26 @@ function ReferralTableRow({
         )}
       </td>
       <td className="py-2 px-3 whitespace-nowrap">
-        <Input
-          type="date"
-          value={row.referral_date}
-          onChange={(e) => onChange({ ...row, referral_date: e.target.value })}
-          onBlur={(e) => patch({ referralDate: e.target.value }, { referral_date: e.target.value })}
-          className="w-36 text-xs"
-        />
-      </td>
-      <td className="py-2 px-3 whitespace-nowrap">
         {row.category === "ad_lead" ? (
-          <>
-            <span className="text-foreground">{name}</span>
-            {row.platform && <div className="text-[10px] text-muted">{row.platform}</div>}
-          </>
+          <span className="text-foreground">
+            {name}
+            {row.platform && <span className="ml-1.5 text-[10px] text-muted">({row.platform})</span>}
+          </span>
         ) : (
-          <div className="flex flex-col gap-1">
+          <div className="flex gap-1">
             <Input
               value={row.first_name ?? ""}
               placeholder="First name"
               onChange={(e) => onChange({ ...row, first_name: e.target.value })}
               onBlur={(e) => patch({ firstName: e.target.value }, { first_name: e.target.value })}
-              className="w-32 text-xs"
+              className="w-24 text-xs"
             />
             <Input
               value={row.last_name ?? ""}
               placeholder="Last name"
               onChange={(e) => onChange({ ...row, last_name: e.target.value })}
               onBlur={(e) => patch({ lastName: e.target.value }, { last_name: e.target.value })}
-              className="w-32 text-xs"
+              className="w-24 text-xs"
             />
           </div>
         )}
@@ -177,29 +208,55 @@ function ReferralTableRow({
           />
         )}
       </td>
-      <td className="py-2 px-3">
-        <div className="flex flex-col gap-1">
-          <Input
-            value={row.service ?? ""}
-            placeholder="Service"
-            onChange={(e) => onChange({ ...row, service: e.target.value })}
-            onBlur={(e) => patch({ service: e.target.value }, { service: e.target.value })}
-            className="w-32 text-xs"
-          />
-          <Input
-            value={row.referral_type ?? ""}
-            placeholder="Type (EPC, Gym...)"
-            onChange={(e) => onChange({ ...row, referral_type: e.target.value })}
-            onBlur={(e) => patch({ referralType: e.target.value }, { referral_type: e.target.value })}
-            className="w-32 text-xs"
-          />
-        </div>
+      <td className="py-2 px-3 whitespace-nowrap">
+        <Input
+          value={row.service ?? ""}
+          placeholder="Service"
+          onChange={(e) => onChange({ ...row, service: e.target.value })}
+          onBlur={(e) => patch({ service: e.target.value }, { service: e.target.value })}
+          className="w-28 text-xs"
+        />
+      </td>
+      {showType && (
+        <td className="py-2 px-3 whitespace-nowrap">
+          {row.category === "other_referral" && (
+            <Input
+              value={row.referral_type ?? ""}
+              placeholder="EPC, Gym..."
+              onChange={(e) => onChange({ ...row, referral_type: e.target.value })}
+              onBlur={(e) => patch({ referralType: e.target.value }, { referral_type: e.target.value })}
+              className="w-28 text-xs"
+            />
+          )}
+        </td>
+      )}
+      <td className="py-2 px-3 text-center">
+        <StepCheckbox
+          label="Nookal client created"
+          done={!!row.nookal_created_date}
+          date={row.nookal_created_date}
+          onToggle={(checked) => {
+            const value = checked ? today : null;
+            patch({ nookalCreatedDate: value }, { nookal_created_date: value });
+          }}
+        />
+      </td>
+      <td className="py-2 px-3 text-center">
+        <StepCheckbox
+          label="Phone call made"
+          done={!!row.phone_call_date}
+          date={row.phone_call_date}
+          onToggle={(checked) => {
+            const value = checked ? today : null;
+            patch({ phoneCallDate: value }, { phone_call_date: value });
+          }}
+        />
       </td>
       <td className="py-2 px-3 whitespace-nowrap">
         <Select
           value={row.outcome}
           onChange={(e) => patch({ outcome: e.target.value }, { outcome: e.target.value as ReferralRow["outcome"] })}
-          className="w-32 text-xs"
+          className="w-28 text-xs"
           style={{ color: OUTCOME_STYLE[row.outcome].color, backgroundColor: OUTCOME_STYLE[row.outcome].bg }}
         >
           {OUTCOMES.map((o) => (
@@ -209,50 +266,24 @@ function ReferralTableRow({
           ))}
         </Select>
       </td>
-      <td className="py-2 px-3 whitespace-nowrap">
-        <Input
-          type="date"
-          value={dateInputValue(row.phone_call_date)}
-          onChange={(e) => onChange({ ...row, phone_call_date: e.target.value || null })}
-          onBlur={(e) => patch({ phoneCallDate: e.target.value || null }, { phone_call_date: e.target.value || null })}
-          className="w-36 text-xs"
+      <td className="py-2 px-3 text-center">
+        <StepCheckbox
+          label="Follow-up done"
+          done={!!row.follow_up_call_date}
+          date={row.follow_up_call_date}
+          onToggle={(checked) => {
+            const value = checked ? today : null;
+            patch({ followUpCallDate: value }, { follow_up_call_date: value });
+          }}
         />
       </td>
-      <td className="py-2 px-3 whitespace-nowrap">
+      <td className="min-w-40 py-2 px-3">
         <Input
-          type="date"
-          value={dateInputValue(row.follow_up_due_date)}
-          onChange={(e) => onChange({ ...row, follow_up_due_date: e.target.value || null })}
-          onBlur={(e) => patch({ followUpDueDate: e.target.value || null }, { follow_up_due_date: e.target.value || null })}
-          className="w-36 text-xs"
-        />
-      </td>
-      <td className="py-2 px-3 whitespace-nowrap">
-        <Input
-          type="date"
-          value={dateInputValue(row.follow_up_call_date)}
-          onChange={(e) => onChange({ ...row, follow_up_call_date: e.target.value || null })}
-          onBlur={(e) => patch({ followUpCallDate: e.target.value || null }, { follow_up_call_date: e.target.value || null })}
-          className="w-36 text-xs"
-        />
-      </td>
-      <td className="py-2 px-3 whitespace-nowrap">
-        <Input
-          value={row.nookal_client_initials ?? ""}
-          placeholder="Initials"
-          onChange={(e) => onChange({ ...row, nookal_client_initials: e.target.value })}
-          onBlur={(e) => patch({ nookalClientInitials: e.target.value }, { nookal_client_initials: e.target.value })}
-          className="w-20 text-xs"
-        />
-      </td>
-      <td className="min-w-56 py-2 px-3">
-        <Textarea
           value={row.notes ?? ""}
           placeholder="Notes…"
-          rows={2}
           onChange={(e) => onChange({ ...row, notes: e.target.value })}
           onBlur={(e) => patch({ notes: e.target.value }, { notes: e.target.value })}
-          className="w-full resize-none text-xs"
+          className="w-full text-xs"
         />
       </td>
       {canDelete && (

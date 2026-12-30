@@ -19,9 +19,8 @@ export interface ReferralRow {
   referral_type: string | null;
   referral_date: string;
   outcome: "pending" | "no_answer" | "booked" | "declined";
-  nookal_client_initials: string | null;
+  nookal_created_date: string | null;
   phone_call_date: string | null;
-  follow_up_due_date: string | null;
   follow_up_call_date: string | null;
   notes: string | null;
 }
@@ -98,7 +97,7 @@ export function ReferralsBoard({
       </div>
 
       <Card>
-        {tab === "other_referral" && <AddReferralForm onCreated={upsertRow} />}
+        {tab === "other_referral" && <AddReferralForm today={today} onCreated={upsertRow} />}
         {tabRows.length === 0 ? (
           <p className="text-sm text-muted">
             {tab === "ad_lead" ? "No ad leads synced yet." : "No other referrals logged yet — add one above."}

@@ -4,9 +4,12 @@ import { useState } from "react";
 import { Input } from "@/components/ui/Field";
 import { ReferralRow } from "@/components/referrals/ReferralsBoard";
 
-const EMPTY = { firstName: "", lastName: "", phone: "", service: "", referralType: "", referralDate: "" };
+const EMPTY = { firstName: "", lastName: "", phone: "", service: "", referralType: "" };
 
-export function AddReferralForm({ onCreated }: { onCreated: (row: ReferralRow) => void }) {
+/** Referral date is set automatically to today, not typed in — matches the
+ * "don't date anything, just add it" feedback this form is otherwise built
+ * around. */
+export function AddReferralForm({ today, onCreated }: { today: string; onCreated: (row: ReferralRow) => void }) {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(EMPTY);
   const [saving, setSaving] = useState(false);
@@ -25,17 +28,13 @@ export function AddReferralForm({ onCreated }: { onCreated: (row: ReferralRow) =
   }
 
   async function submit() {
-    if (!form.referralDate) {
-      setError("Referral date is required");
-      return;
-    }
     setSaving(true);
     setError(null);
     try {
       const res = await fetch("/api/referrals", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, referralDate: today }),
       });
       if (!res.ok) throw new Error((await res.json()).error ?? "Failed to add referral");
       const { data } = await res.json();
@@ -51,13 +50,7 @@ export function AddReferralForm({ onCreated }: { onCreated: (row: ReferralRow) =
 
   return (
     <div className="mb-4 flex flex-col gap-2 rounded-lg border border-accent/50 bg-surface p-3">
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-        <Input
-          type="date"
-          value={form.referralDate}
-          onChange={(e) => setForm({ ...form, referralDate: e.target.value })}
-          className="text-sm"
-        />
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
         <Input
           value={form.firstName}
           placeholder="First name"

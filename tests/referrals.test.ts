@@ -5,7 +5,6 @@ const BASE = {
   outcome: "pending",
   referral_date: "2026-12-20",
   phone_call_date: null as string | null,
-  follow_up_due_date: null as string | null,
   follow_up_call_date: null as string | null,
 };
 
@@ -18,19 +17,19 @@ describe("referralFlag", () => {
     expect(referralFlag(BASE, "2026-12-20")).toBeNull();
   });
 
-  it("flags an overdue follow-up once the due date has passed with no second call logged", () => {
-    const r = { ...BASE, phone_call_date: "2026-12-20", follow_up_due_date: "2026-12-24" };
-    expect(referralFlag(r, "2026-12-25")).toBe("follow_up_overdue");
+  it("flags an overdue follow-up once 7 days have passed since the phone call with no second call logged", () => {
+    const r = { ...BASE, phone_call_date: "2026-12-20" };
+    expect(referralFlag(r, "2026-12-28")).toBe("follow_up_overdue");
   });
 
-  it("does not flag a follow-up whose due date hasn't arrived yet", () => {
-    const r = { ...BASE, phone_call_date: "2026-12-20", follow_up_due_date: "2026-12-24" };
-    expect(referralFlag(r, "2026-12-23")).toBeNull();
+  it("does not flag a follow-up within 7 days of the phone call", () => {
+    const r = { ...BASE, phone_call_date: "2026-12-20" };
+    expect(referralFlag(r, "2026-12-26")).toBeNull();
   });
 
   it("does not flag once the follow-up call has been logged", () => {
-    const r = { ...BASE, phone_call_date: "2026-12-20", follow_up_due_date: "2026-12-24", follow_up_call_date: "2026-12-24" };
-    expect(referralFlag(r, "2026-12-26")).toBeNull();
+    const r = { ...BASE, phone_call_date: "2026-12-20", follow_up_call_date: "2026-12-27" };
+    expect(referralFlag(r, "2026-12-30")).toBeNull();
   });
 
   it("never flags a booked or declined lead, however old", () => {
