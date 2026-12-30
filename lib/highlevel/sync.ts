@@ -116,6 +116,32 @@ export async function fetchServiceByContactId(locationId: string, sinceDate: str
   }
 }
 
+/**
+ * GoHighLevel also syncs in a "contact" for someone who merely commented on
+ * or was tagged in a social post (source: null, attribution medium
+ * "instagram"/"facebook"/"other"), or who subscribed to the email list
+ * (source: "Adjust Email Subscriber Form") — neither is an actual
+ * enquiry, confirmed live by comparing a full contacts dump against the
+ * admin team's "only include the leads" feedback. Every genuine paid-ad
+ * enquiry's source exactly matches one of this location's GoHighLevel
+ * Survey names (one survey per ad campaign/landing page) — same surveys
+ * list fetchServiceByContactId already pulls, so reuse that single-page
+ * call rather than a second one.
+ *
+ * Returns null (rather than an empty set) on failure so callers can fail
+ * open — treating every lead as real rather than silently creating zero
+ * referral rows if GoHighLevel's API has a bad moment.
+ */
+async function fetchKnownAdSurveyNames(locationId: string): Promise<Set<string> | null> {
+  try {
+    const surveys = await fetchSurveys(locationId);
+    return new Set(surveys.map((s) => s.name));
+  } catch (e) {
+    console.error("GoHighLevel survey name lookup failed, treating every lead as a real ad lead:", e);
+    return null;
+  }
+}
+
 export interface SyncLeadsResult {
   fetched: number;
   upserted: number;
@@ -133,6 +159,7 @@ export async function syncLeadsSince(supabase: SupabaseClient, sinceDate: string
   const locationId = highlevelLocationId();
   const since = new Date(sinceDate).getTime();
   const serviceByContactId = await fetchServiceByContactId(locationId, sinceDate);
+  const knownAdSurveyNames = await fetchKnownAdSurveyNames(locationId);
   let fetched = 0;
   let upserted = 0;
   let cursor: { startAfter?: number; startAfterId?: string } = {};
@@ -149,11 +176,14 @@ export async function syncLeadsSince(supabase: SupabaseClient, sinceDate: string
       if (error) throw new Error(`Failed to upsert highlevel_leads: ${error.message}`);
       upserted += rows.length;
 
-      const referralRows = inWindow.map((c) => toReferralRow(c, serviceByContactId.get(c.id) ?? null));
-      const { error: referralError } = await supabase
-        .from("referrals")
-        .upsert(referralRows, { onConflict: "highlevel_lead_id", ignoreDuplicates: true });
-      if (referralError) throw new Error(`Failed to create referrals rows: ${referralError.message}`);
+      const realAdLeads = knownAdSurveyNames ? inWindow.filter((c) => c.source && knownAdSurveyNames.has(c.source)) : inWindow;
+      if (realAdLeads.length > 0) {
+        const referralRows = realAdLeads.map((c) => toReferralRow(c, serviceByContactId.get(c.id) ?? null));
+        const { error: referralError } = await supabase
+          .from("referrals")
+          .upsert(referralRows, { onConflict: "highlevel_lead_id", ignoreDuplicates: true });
+        if (referralError) throw new Error(`Failed to create referrals rows: ${referralError.message}`);
+      }
     }
 
     const oldestOnPage = page.contacts[page.contacts.length - 1];
