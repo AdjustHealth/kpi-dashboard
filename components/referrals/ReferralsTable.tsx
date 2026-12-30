@@ -24,6 +24,28 @@ const FLAG_LABEL: Record<"needs_first_call" | "follow_up_overdue", string> = {
   follow_up_overdue: "Follow-up overdue",
 };
 
+/**
+ * GoHighLevel doesn't tell us what a lead actually enquired about (that's
+ * not a field the sync pulls, and there's no reliable way to infer it from
+ * a campaign name) — so Service stays something admin fills in by hand
+ * either way. This is a <datalist> (suggestions, not a hard enum) built
+ * from the real vocabulary in the admin team's old sheet, rather than a
+ * strict dropdown, so a new/one-off service name never gets blocked.
+ */
+export const SERVICE_DATALIST_ID = "referral-service-options";
+export const SERVICE_OPTIONS = [
+  "Physio",
+  "Jaw / TMJ / Headache",
+  "Youth Membership",
+  "Vestibular",
+  "Move Strong / Osteoporosis",
+  "Sports Physio",
+  "Paediatrics",
+  "Podiatry",
+  "Women's Health",
+  "Back",
+];
+
 function formatDateShort(v: string): string {
   const [y, m, d] = v.split("-");
   return `${d}/${m}/${y}`;
@@ -83,8 +105,9 @@ export function ReferralsTable({
 /** A process step that's either not done, or done on a specific date — the
  * only thing admin interacts with is the checkbox; the date is stamped
  * automatically (today, client-side optimistic + whatever the server
- * confirms) and only ever shown as a tooltip. Matches the director's "don't
- * date anything, just tick the box" request. */
+ * confirms). Shown right under the checkbox, not hidden behind a hover
+ * tooltip, so it's visible at a glance. Matches the director's "don't date
+ * anything, just tick the box" request. */
 function StepCheckbox({
   label,
   done,
@@ -97,14 +120,17 @@ function StepCheckbox({
   onToggle: (checked: boolean) => void;
 }) {
   return (
-    <input
-      type="checkbox"
-      aria-label={label}
-      title={done && date ? `${label} — ${formatDateShort(date)}` : label}
-      checked={done}
-      onChange={(e) => onToggle(e.target.checked)}
-      className="h-4 w-4 cursor-pointer rounded border-border bg-surface-raised accent-[color:var(--color-accent)]"
-    />
+    <div className="flex flex-col items-center gap-0.5">
+      <input
+        type="checkbox"
+        aria-label={label}
+        title={label}
+        checked={done}
+        onChange={(e) => onToggle(e.target.checked)}
+        className="h-4 w-4 cursor-pointer rounded border-border bg-surface-raised accent-[color:var(--color-accent)]"
+      />
+      {done && date && <span className="text-[10px] text-muted">{formatDateShort(date)}</span>}
+    </div>
   );
 }
 
@@ -212,6 +238,7 @@ function ReferralTableRow({
         <Input
           value={row.service ?? ""}
           placeholder="Service"
+          list={SERVICE_DATALIST_ID}
           onChange={(e) => onChange({ ...row, service: e.target.value })}
           onBlur={(e) => patch({ service: e.target.value }, { service: e.target.value })}
           className="w-28 text-xs"

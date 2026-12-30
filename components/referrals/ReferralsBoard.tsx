@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Card } from "@/components/ui/Card";
-import { ReferralsTable } from "@/components/referrals/ReferralsTable";
+import { ReferralsTable, SERVICE_DATALIST_ID, SERVICE_OPTIONS } from "@/components/referrals/ReferralsTable";
 import { AddReferralForm } from "@/components/referrals/AddReferralForm";
 import { referralFlag } from "@/lib/referrals";
 
@@ -67,6 +67,13 @@ export function ReferralsBoard({
 
   return (
     <>
+      {/* Shared across both tabs/components so it's always in the DOM, even
+          when the table that owns a row is unmounted (e.g. an empty tab). */}
+      <datalist id={SERVICE_DATALIST_ID}>
+        {SERVICE_OPTIONS.map((s) => (
+          <option key={s} value={s} />
+        ))}
+      </datalist>
       <div className="flex flex-wrap gap-2">
         {TABS.map((t) => (
           <button
