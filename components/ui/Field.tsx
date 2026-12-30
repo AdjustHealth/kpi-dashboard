@@ -23,15 +23,27 @@ export function Field({
   );
 }
 
-const baseInput =
-  "w-full rounded-lg border border-border bg-surface-raised px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted focus:border-accent transition-colors";
+const baseInputRest =
+  "rounded-lg border border-border bg-surface-raised px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted focus:border-accent transition-colors";
+
+/** Tailwind's generated stylesheet doesn't order utility classes by where
+ * they appear in a className string, so a caller's own width class (e.g.
+ * "w-28") and this component's default "w-full" can both match an element
+ * and silently conflict — whichever utility Tailwind happened to emit later
+ * in the stylesheet always wins, not the one written last in the markup.
+ * Dropping the default "w-full" whenever the caller passes its own width
+ * utility avoids that fight instead of relying on markup order. */
+function baseInput(customClassName?: string): string {
+  const hasCustomWidth = /(?:^|\s)w-/.test(customClassName ?? "");
+  return hasCustomWidth ? baseInputRest : `w-full ${baseInputRest}`;
+}
 
 export function Input(props: React.InputHTMLAttributes<HTMLInputElement>) {
-  return <input {...props} className={`${baseInput} ${props.className ?? ""}`} />;
+  return <input {...props} className={`${baseInput(props.className)} ${props.className ?? ""}`} />;
 }
 
 export function Select(props: React.SelectHTMLAttributes<HTMLSelectElement>) {
-  return <select {...props} className={`${baseInput} ${props.className ?? ""}`} />;
+  return <select {...props} className={`${baseInput(props.className)} ${props.className ?? ""}`} />;
 }
 
 /**
@@ -79,7 +91,7 @@ export function Textarea(
         props.onKeyDown?.(e);
         if (!e.defaultPrevented) handleBulletContinuation(e);
       }}
-      className={`${baseInput} min-h-24 ${props.className ?? ""}`}
+      className={`${baseInput(props.className)} min-h-24 ${props.className ?? ""}`}
     />
   );
 }

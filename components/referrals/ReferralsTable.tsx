@@ -77,9 +77,11 @@ export const SERVICE_OPTIONS = [
   "Back",
 ];
 
-function formatDateShort(v: string): string {
-  const [y, m, d] = v.split("-");
-  return `${d}/${m}/${y}`;
+/** Day/month only (no year) — compact enough for five steps to share one
+ * table cell in the Process column. */
+function formatDateCompact(v: string): string {
+  const [, m, d] = v.split("-");
+  return `${d}/${m}`;
 }
 
 export function ReferralsTable({
@@ -107,11 +109,7 @@ export function ReferralsTable({
             <th className="py-2 px-3 font-medium whitespace-nowrap">Phone</th>
             <th className="py-2 px-3 font-medium whitespace-nowrap">Service</th>
             {hasOtherReferrals && <th className="py-2 px-3 font-medium whitespace-nowrap">Type</th>}
-            <th className="py-2 px-3 font-medium text-center">Nookal profile created</th>
-            <th className="py-2 px-3 font-medium whitespace-nowrap text-center">Initial phone call</th>
-            <th className="py-2 px-3 font-medium whitespace-nowrap text-center">SMS 1</th>
-            <th className="py-2 px-3 font-medium whitespace-nowrap text-center">Follow-up phone call</th>
-            <th className="py-2 px-3 font-medium whitespace-nowrap text-center">SMS 2</th>
+            <th className="py-2 px-3 font-medium whitespace-nowrap text-center">Process</th>
             <th className="py-2 px-3 font-medium whitespace-nowrap">Outcome</th>
             <th className="py-2 px-3 font-medium">Notes</th>
             {canDelete && <th className="py-2 px-3 font-medium" />}
@@ -135,34 +133,38 @@ export function ReferralsTable({
   );
 }
 
-/** A process step that's either not done, or done on a specific date — the
- * only thing admin interacts with is the checkbox; the date is stamped
- * automatically (today, client-side optimistic + whatever the server
- * confirms). Shown right under the checkbox, not hidden behind a hover
- * tooltip, so it's visible at a glance. Matches the director's "don't date
- * anything, just tick the box" request. */
-function StepCheckbox({
+/** One step in the five-step Process column (Nookal profile, Initial call,
+ * SMS 1, Follow-up call, SMS 2) — the only thing admin interacts with is
+ * the checkbox; the date is stamped automatically (today, client-side
+ * optimistic + whatever the server confirms) and shown right under the
+ * checkbox, not hidden behind a hover tooltip, matching the director's
+ * "don't date anything, just tick the box" request. Narrow and
+ * fixed-width so five of these sit snugly in one table cell instead of
+ * five separate, mostly-empty table columns. */
+function ProcessStep({
   label,
+  fullLabel,
   done,
   date,
   onToggle,
 }: {
   label: string;
+  fullLabel: string;
   done: boolean;
   date: string | null;
   onToggle: (checked: boolean) => void;
 }) {
   return (
-    <div className="flex flex-col items-center gap-0.5">
+    <div className="flex w-11 flex-col items-center gap-0.5" title={fullLabel}>
+      <span className="text-[9px] leading-none text-muted">{label}</span>
       <input
         type="checkbox"
-        aria-label={label}
-        title={label}
+        aria-label={fullLabel}
         checked={done}
         onChange={(e) => onToggle(e.target.checked)}
-        className="h-4 w-4 cursor-pointer rounded border-border bg-surface-raised accent-[color:var(--color-accent)]"
+        className="h-3.5 w-3.5 cursor-pointer rounded border-border bg-surface-raised accent-[color:var(--color-accent)]"
       />
-      {done && date && <span className="text-[10px] text-muted">{formatDateShort(date)}</span>}
+      <span className="text-[9px] leading-none text-muted">{done && date ? formatDateCompact(date) : "\u00A0"}</span>
     </div>
   );
 }
@@ -253,14 +255,14 @@ function ReferralTableRow({
               placeholder="First name"
               onChange={(e) => onChange({ ...row, first_name: e.target.value })}
               onBlur={(e) => patch({ firstName: e.target.value }, { first_name: e.target.value })}
-              className="w-24 text-xs"
+              className="w-28 text-xs"
             />
             <Input
               value={row.last_name ?? ""}
               placeholder="Last name"
               onChange={(e) => onChange({ ...row, last_name: e.target.value })}
               onBlur={(e) => patch({ lastName: e.target.value }, { last_name: e.target.value })}
-              className="w-24 text-xs"
+              className="w-28 text-xs"
             />
           </div>
         )}
@@ -274,7 +276,7 @@ function ReferralTableRow({
             placeholder="Mobile"
             onChange={(e) => onChange({ ...row, phone: e.target.value })}
             onBlur={(e) => patch({ phone: e.target.value }, { phone: e.target.value })}
-            className="w-32 text-xs"
+            className="w-36 text-xs"
           />
         )}
       </td>
@@ -285,7 +287,7 @@ function ReferralTableRow({
           list={SERVICE_DATALIST_ID}
           onChange={(e) => onChange({ ...row, service: e.target.value })}
           onBlur={(e) => patch({ service: e.target.value }, { service: e.target.value })}
-          className="w-28 text-xs"
+          className="w-36 text-xs"
         />
       </td>
       {showType && (
@@ -294,7 +296,7 @@ function ReferralTableRow({
             <Select
               value={row.referral_type ?? ""}
               onChange={(e) => patch({ referralType: e.target.value }, { referral_type: e.target.value })}
-              className="w-32 text-xs"
+              className="w-36 text-xs"
               style={{ color: referralTypeStyle(row.referral_type).color, backgroundColor: referralTypeStyle(row.referral_type).bg }}
             >
               <option value="">—</option>
@@ -311,66 +313,65 @@ function ReferralTableRow({
           )}
         </td>
       )}
-      <td className="py-2 px-3 text-center">
-        <StepCheckbox
-          label="Nookal profile created"
-          done={!!row.nookal_created_date}
-          date={row.nookal_created_date}
-          onToggle={(checked) => {
-            const value = checked ? today : null;
-            patch({ nookalCreatedDate: value }, { nookal_created_date: value });
-          }}
-        />
-      </td>
-      <td className="py-2 px-3 text-center">
-        <StepCheckbox
-          label="Initial phone call made"
-          done={!!row.phone_call_date}
-          date={row.phone_call_date}
-          onToggle={(checked) => {
-            const value = checked ? today : null;
-            patch({ phoneCallDate: value }, { phone_call_date: value });
-          }}
-        />
-      </td>
-      <td className="py-2 px-3 text-center">
-        <StepCheckbox
-          label="SMS 1 sent"
-          done={!!row.sms_1_date}
-          date={row.sms_1_date}
-          onToggle={(checked) => {
-            const value = checked ? today : null;
-            patch({ sms1Date: value }, { sms_1_date: value });
-          }}
-        />
-      </td>
-      <td className="py-2 px-3 text-center">
-        <StepCheckbox
-          label="Follow-up phone call made"
-          done={!!row.follow_up_call_date}
-          date={row.follow_up_call_date}
-          onToggle={(checked) => {
-            const value = checked ? today : null;
-            patch({ followUpCallDate: value }, { follow_up_call_date: value });
-          }}
-        />
-      </td>
-      <td className="py-2 px-3 text-center">
-        <StepCheckbox
-          label="SMS 2 sent"
-          done={!!row.sms_2_date}
-          date={row.sms_2_date}
-          onToggle={(checked) => {
-            const value = checked ? today : null;
-            patch({ sms2Date: value }, { sms_2_date: value });
-          }}
-        />
+      <td className="py-2 px-2">
+        <div className="flex items-start justify-center gap-1">
+          <ProcessStep
+            label="Nookal"
+            fullLabel="Nookal profile created"
+            done={!!row.nookal_created_date}
+            date={row.nookal_created_date}
+            onToggle={(checked) => {
+              const value = checked ? today : null;
+              patch({ nookalCreatedDate: value }, { nookal_created_date: value });
+            }}
+          />
+          <ProcessStep
+            label="Call 1"
+            fullLabel="Initial phone call made"
+            done={!!row.phone_call_date}
+            date={row.phone_call_date}
+            onToggle={(checked) => {
+              const value = checked ? today : null;
+              patch({ phoneCallDate: value }, { phone_call_date: value });
+            }}
+          />
+          <ProcessStep
+            label="SMS 1"
+            fullLabel="SMS 1 sent"
+            done={!!row.sms_1_date}
+            date={row.sms_1_date}
+            onToggle={(checked) => {
+              const value = checked ? today : null;
+              patch({ sms1Date: value }, { sms_1_date: value });
+            }}
+          />
+          <ProcessStep
+            label="Call 2"
+            fullLabel="Follow-up phone call made"
+            done={!!row.follow_up_call_date}
+            date={row.follow_up_call_date}
+            onToggle={(checked) => {
+              const value = checked ? today : null;
+              patch({ followUpCallDate: value }, { follow_up_call_date: value });
+            }}
+          />
+          <ProcessStep
+            label="SMS 2"
+            fullLabel="SMS 2 sent"
+            done={!!row.sms_2_date}
+            date={row.sms_2_date}
+            onToggle={(checked) => {
+              const value = checked ? today : null;
+              patch({ sms2Date: value }, { sms_2_date: value });
+            }}
+          />
+        </div>
       </td>
       <td className="py-2 px-3 whitespace-nowrap">
         <Select
           value={row.outcome}
           onChange={(e) => patch({ outcome: e.target.value }, { outcome: e.target.value as ReferralRow["outcome"] })}
-          className="w-28 text-xs"
+          className="w-32 text-xs"
           style={{ color: OUTCOME_STYLE[row.outcome].color, backgroundColor: OUTCOME_STYLE[row.outcome].bg }}
         >
           {OUTCOMES.map((o) => (
@@ -380,7 +381,7 @@ function ReferralTableRow({
           ))}
         </Select>
       </td>
-      <td className="min-w-40 py-2 px-3">
+      <td className="min-w-56 py-2 px-3">
         <Input
           value={row.notes ?? ""}
           placeholder="Notes…"
