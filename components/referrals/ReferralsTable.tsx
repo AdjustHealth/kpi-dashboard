@@ -108,8 +108,10 @@ export function ReferralsTable({
             <th className="py-2 px-3 font-medium whitespace-nowrap">Service</th>
             {hasOtherReferrals && <th className="py-2 px-3 font-medium whitespace-nowrap">Type</th>}
             <th className="py-2 px-3 font-medium text-center">Nookal profile created</th>
-            <th className="py-2 px-3 font-medium whitespace-nowrap text-center">Phone call</th>
-            <th className="py-2 px-3 font-medium whitespace-nowrap text-center">Follow-up</th>
+            <th className="py-2 px-3 font-medium whitespace-nowrap text-center">Initial phone call</th>
+            <th className="py-2 px-3 font-medium whitespace-nowrap text-center">SMS 1</th>
+            <th className="py-2 px-3 font-medium whitespace-nowrap text-center">Follow-up phone call</th>
+            <th className="py-2 px-3 font-medium whitespace-nowrap text-center">SMS 2</th>
             <th className="py-2 px-3 font-medium whitespace-nowrap">Outcome</th>
             <th className="py-2 px-3 font-medium">Notes</th>
             {canDelete && <th className="py-2 px-3 font-medium" />}
@@ -322,7 +324,7 @@ function ReferralTableRow({
       </td>
       <td className="py-2 px-3 text-center">
         <StepCheckbox
-          label="Phone call made"
+          label="Initial phone call made"
           done={!!row.phone_call_date}
           date={row.phone_call_date}
           onToggle={(checked) => {
@@ -333,12 +335,34 @@ function ReferralTableRow({
       </td>
       <td className="py-2 px-3 text-center">
         <StepCheckbox
-          label="Follow-up done"
+          label="SMS 1 sent"
+          done={!!row.sms_1_date}
+          date={row.sms_1_date}
+          onToggle={(checked) => {
+            const value = checked ? today : null;
+            patch({ sms1Date: value }, { sms_1_date: value });
+          }}
+        />
+      </td>
+      <td className="py-2 px-3 text-center">
+        <StepCheckbox
+          label="Follow-up phone call made"
           done={!!row.follow_up_call_date}
           date={row.follow_up_call_date}
           onToggle={(checked) => {
             const value = checked ? today : null;
             patch({ followUpCallDate: value }, { follow_up_call_date: value });
+          }}
+        />
+      </td>
+      <td className="py-2 px-3 text-center">
+        <StepCheckbox
+          label="SMS 2 sent"
+          done={!!row.sms_2_date}
+          date={row.sms_2_date}
+          onToggle={(checked) => {
+            const value = checked ? today : null;
+            patch({ sms2Date: value }, { sms_2_date: value });
           }}
         />
       </td>

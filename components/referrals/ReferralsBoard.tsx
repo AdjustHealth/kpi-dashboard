@@ -21,7 +21,9 @@ export interface ReferralRow {
   outcome: "pending" | "no_answer" | "booked" | "declined";
   nookal_created_date: string | null;
   phone_call_date: string | null;
+  sms_1_date: string | null;
   follow_up_call_date: string | null;
+  sms_2_date: string | null;
   notes: string | null;
 }
 
