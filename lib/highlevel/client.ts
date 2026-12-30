@@ -10,7 +10,7 @@ const HIGHLEVEL_API_BASE = "https://services.leadconnectorhq.com";
 const CONTACTS_API_VERSION = "2021-07-28";
 const AD_PUBLISHING_API_VERSION = "v3";
 
-class HighLevelApiError extends Error {
+export class HighLevelApiError extends Error {
   constructor(
     message: string,
     public status: number,
@@ -178,8 +178,11 @@ export async function fetchGoogleCampaignStats(locationId: string, startDate: st
     .filter((r): r is AdCampaignStat => r !== null);
 }
 
+/** limit=20 confirmed working live; a higher limit (100) got a 422 back —
+ * GoHighLevel doesn't document a max for this endpoint. This clinic has 15
+ * surveys total (confirmed), so one page easily covers it for now. */
 export async function fetchSurveys(locationId: string): Promise<HighLevelSurvey[]> {
-  const data = (await highlevelFetch("/surveys/", { locationId, limit: "100" }, CONTACTS_API_VERSION)) as {
+  const data = (await highlevelFetch("/surveys/", { locationId, limit: "20" }, CONTACTS_API_VERSION)) as {
     surveys?: HighLevelSurvey[];
   };
   return data.surveys ?? [];

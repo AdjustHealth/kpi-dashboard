@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { fetchSurveys, fetchSurveySubmissionsSince, highlevelLocationId } from "@/lib/highlevel/client";
+import { HighLevelApiError, fetchSurveys, fetchSurveySubmissionsSince, highlevelLocationId } from "@/lib/highlevel/client";
 import { surveyNameToService } from "@/lib/highlevel/survey";
 
 export const maxDuration = 60;
@@ -38,7 +38,11 @@ export async function POST(request: NextRequest) {
     ]);
   } catch (e) {
     return NextResponse.json(
-      { error: "Survey fetch failed", detail: e instanceof Error ? e.message : String(e) },
+      {
+        error: "Survey fetch failed",
+        detail: e instanceof Error ? e.message : String(e),
+        body: e instanceof HighLevelApiError ? e.body : undefined,
+      },
       { status: 500 }
     );
   }
