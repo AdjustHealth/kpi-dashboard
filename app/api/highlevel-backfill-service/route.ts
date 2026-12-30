@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { fetchServiceByContactId } from "@/lib/highlevel/sync";
 import { fetchSurveys, fetchSurveySubmissionsSince, highlevelLocationId } from "@/lib/highlevel/client";
+import { surveyNameToService } from "@/lib/highlevel/survey";
+
+export const maxDuration = 60;
 
 /** ONE-OFF — fills Service on ad_lead referral rows created before
  * surveys-based auto-population existed. Looks back across every survey
@@ -28,7 +30,18 @@ export async function POST(request: NextRequest) {
   }
 
   const locationId = highlevelLocationId();
-  const serviceByContactId = await fetchServiceByContactId(locationId, "2023-01-01", 200);
+  const [surveys, rawSubmissions] = await Promise.all([
+    fetchSurveys(locationId),
+    fetchSurveySubmissionsSince(locationId, "2023-01-01", 200),
+  ]);
+  const serviceBySurveyId = new Map(surveys.map((s) => [s.id, surveyNameToService(s.name)]));
+  const sorted = [...rawSubmissions].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  const serviceByContactId = new Map<string, string>();
+  for (const sub of sorted) {
+    if (serviceByContactId.has(sub.contactId)) continue;
+    const service = serviceBySurveyId.get(sub.surveyId);
+    if (service) serviceByContactId.set(sub.contactId, service);
+  }
 
   let updated = 0;
   for (const row of candidates) {
@@ -41,18 +54,15 @@ export async function POST(request: NextRequest) {
   // Diagnostics for the one-off run — remove along with the rest of this
   // route once the backfill is confirmed working.
   const debug = request.nextUrl.searchParams.get("debug");
-  let diagnostics: Record<string, unknown> | undefined;
-  if (debug) {
-    const surveys = await fetchSurveys(locationId);
-    const rawSubmissions = await fetchSurveySubmissionsSince(locationId, "2023-01-01", 200);
-    diagnostics = {
-      candidateContactIds: candidates.map((c) => c.highlevel_lead_id),
-      surveyCount: surveys.length,
-      rawSubmissionCount: rawSubmissions.length,
-      sampleSubmissions: rawSubmissions.slice(0, 5),
-      serviceMapKeys: [...serviceByContactId.keys()],
-    };
-  }
+  const diagnostics = debug
+    ? {
+        candidateContactIds: candidates.map((c) => c.highlevel_lead_id),
+        surveyCount: surveys.length,
+        rawSubmissionCount: rawSubmissions.length,
+        sampleSubmissions: rawSubmissions.slice(0, 5),
+        serviceMapKeys: [...serviceByContactId.keys()],
+      }
+    : undefined;
 
   return NextResponse.json({ candidates: candidates.length, matched: serviceByContactId.size, updated, diagnostics });
 }
