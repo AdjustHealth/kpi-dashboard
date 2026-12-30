@@ -18,9 +18,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     referralType?: string | null;
     referralDate?: string;
     outcome?: string;
-    nookalClientInitials?: string | null;
+    nookalCreatedDate?: string | null;
     phoneCallDate?: string | null;
-    followUpDueDate?: string | null;
     followUpCallDate?: string | null;
     notes?: string | null;
   };
@@ -36,9 +35,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   if (body.referralType !== undefined) patch.referral_type = body.referralType;
   if (body.referralDate !== undefined) patch.referral_date = body.referralDate;
   if (body.outcome !== undefined) patch.outcome = body.outcome;
-  if (body.nookalClientInitials !== undefined) patch.nookal_client_initials = body.nookalClientInitials;
+  if (body.nookalCreatedDate !== undefined) patch.nookal_created_date = body.nookalCreatedDate;
   if (body.phoneCallDate !== undefined) patch.phone_call_date = body.phoneCallDate;
-  if (body.followUpDueDate !== undefined) patch.follow_up_due_date = body.followUpDueDate;
   if (body.followUpCallDate !== undefined) patch.follow_up_call_date = body.followUpCallDate;
   if (body.notes !== undefined) patch.notes = body.notes;
 
