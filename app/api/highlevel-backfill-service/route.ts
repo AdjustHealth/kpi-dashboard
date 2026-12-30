@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { fetchServiceByContactId } from "@/lib/highlevel/sync";
-import { highlevelLocationId } from "@/lib/highlevel/client";
+import { fetchSurveys, fetchSurveySubmissionsSince, highlevelLocationId } from "@/lib/highlevel/client";
 
 /** ONE-OFF — fills Service on ad_lead referral rows created before
  * surveys-based auto-population existed. Looks back across every survey
@@ -38,5 +38,21 @@ export async function POST(request: NextRequest) {
     if (!updateError) updated++;
   }
 
-  return NextResponse.json({ candidates: candidates.length, matched: serviceByContactId.size, updated });
+  // Diagnostics for the one-off run — remove along with the rest of this
+  // route once the backfill is confirmed working.
+  const debug = request.nextUrl.searchParams.get("debug");
+  let diagnostics: Record<string, unknown> | undefined;
+  if (debug) {
+    const surveys = await fetchSurveys(locationId);
+    const rawSubmissions = await fetchSurveySubmissionsSince(locationId, "2023-01-01", 200);
+    diagnostics = {
+      candidateContactIds: candidates.map((c) => c.highlevel_lead_id),
+      surveyCount: surveys.length,
+      rawSubmissionCount: rawSubmissions.length,
+      sampleSubmissions: rawSubmissions.slice(0, 5),
+      serviceMapKeys: [...serviceByContactId.keys()],
+    };
+  }
+
+  return NextResponse.json({ candidates: candidates.length, matched: serviceByContactId.size, updated, diagnostics });
 }
