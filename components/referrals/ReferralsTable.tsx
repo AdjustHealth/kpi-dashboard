@@ -28,10 +28,11 @@ const FLAG_LABEL: Record<"needs_first_call" | "follow_up_overdue", string> = {
  * referral"...), not a fixed enum — matched case-insensitively so a colour
  * still shows up regardless of how admin happened to type it. */
 const REFERRAL_TYPE_COLORS: { match: RegExp; color: string; bg: string }[] = [
-  { match: /epc/i, color: "#22c55e", bg: "color-mix(in srgb, #22c55e 15%, transparent)" },
-  { match: /dva/i, color: "#a855f7", bg: "color-mix(in srgb, #a855f7 15%, transparent)" },
-  { match: /work ?cover|w\/c/i, color: "#f97316", bg: "color-mix(in srgb, #f97316 15%, transparent)" },
-  { match: /ndis/i, color: "#06b6d4", bg: "color-mix(in srgb, #06b6d4 15%, transparent)" },
+  { match: /epc/i, color: "#eab308", bg: "color-mix(in srgb, #eab308 15%, transparent)" },
+  { match: /dva/i, color: "#f97316", bg: "color-mix(in srgb, #f97316 15%, transparent)" },
+  { match: /work ?cover|w\/c/i, color: "#22c55e", bg: "color-mix(in srgb, #22c55e 15%, transparent)" },
+  { match: /ndis/i, color: "#9ca3af", bg: "color-mix(in srgb, #9ca3af 15%, transparent)" },
+  { match: /gym/i, color: "#ef4444", bg: "color-mix(in srgb, #ef4444 15%, transparent)" },
   { match: /direct/i, color: "var(--color-muted)", bg: "var(--color-surface-raised)" },
 ];
 
