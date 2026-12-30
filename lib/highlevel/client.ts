@@ -185,14 +185,15 @@ export async function fetchSurveys(locationId: string): Promise<HighLevelSurvey[
   return data.surveys ?? [];
 }
 
-/** Pages through every survey submission in [sinceDate, now] — capped at 10
- * pages (1,000 submissions) as a sanity limit, far more than this clinic's
- * weekly ad-lead volume. */
-export async function fetchSurveySubmissionsSince(locationId: string, sinceDate: string): Promise<HighLevelSurveySubmission[]> {
+/** Pages through every survey submission in [sinceDate, now] — capped at
+ * maxPages (default 10 pages / 1,000 submissions, far more than this
+ * clinic's weekly ad-lead volume) as a sanity limit; a one-off historical
+ * backfill can pass a much higher cap to cover its whole date range. */
+export async function fetchSurveySubmissionsSince(locationId: string, sinceDate: string, maxPages = 10): Promise<HighLevelSurveySubmission[]> {
   const startAt = sinceDate.slice(0, 10);
   const endAt = new Date().toISOString().slice(0, 10);
   const submissions: HighLevelSurveySubmission[] = [];
-  for (let page = 1; page <= 10; page++) {
+  for (let page = 1; page <= maxPages; page++) {
     const data = (await highlevelFetch(
       "/surveys/submissions",
       { locationId, startAt, endAt, limit: "100", page: String(page) },
