@@ -84,6 +84,15 @@ function formatDateCompact(v: string): string {
   return `${d}/${m}`;
 }
 
+/** Full day/month/year — for the one-off "Received" column, which (unlike
+ * the Process column's tick-the-box steps) is just a plain record of when
+ * the referral came in, so it keeps the year for a tracker that runs for
+ * more than one. */
+function formatDateFull(v: string): string {
+  const [y, m, d] = v.split("-");
+  return `${d}/${m}/${y}`;
+}
+
 export function ReferralsTable({
   rows,
   today,
@@ -105,6 +114,7 @@ export function ReferralsTable({
         <thead>
           <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted">
             <th className="w-6 py-2 pl-0 pr-1 font-medium" />
+            <th className="py-2 px-3 font-medium whitespace-nowrap">Received</th>
             <th className="py-2 px-3 font-medium whitespace-nowrap">Name</th>
             <th className="py-2 px-3 font-medium whitespace-nowrap">Phone</th>
             <th className="py-2 px-3 font-medium whitespace-nowrap">Service</th>
@@ -231,6 +241,7 @@ function ReferralTableRow({
           />
         )}
       </td>
+      <td className="py-2 px-3 whitespace-nowrap text-xs text-muted">{formatDateFull(row.referral_date)}</td>
       <td className="py-2 px-3 whitespace-nowrap">
         {row.category === "ad_lead" ? (
           <span className="text-foreground">
