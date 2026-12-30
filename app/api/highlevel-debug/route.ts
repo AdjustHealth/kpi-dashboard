@@ -31,5 +31,19 @@ export async function GET(request: NextRequest) {
   );
   const customFields = fieldsRes.ok ? await fieldsRes.json() : { error: await fieldsRes.text(), status: fieldsRes.status };
 
-  return NextResponse.json({ contacts, customFields });
+  const submissionsRes = await fetch(
+    `https://services.leadconnectorhq.com/forms/submissions?locationId=${locationId}&limit=5`,
+    { headers: { ...headers, Version: "2021-07-28" }, cache: "no-store" }
+  );
+  const formSubmissions = submissionsRes.ok
+    ? await submissionsRes.json()
+    : { error: await submissionsRes.text(), status: submissionsRes.status };
+
+  const formsRes = await fetch(`https://services.leadconnectorhq.com/forms/?locationId=${locationId}&limit=20`, {
+    headers: { ...headers, Version: "2021-07-28" },
+    cache: "no-store",
+  });
+  const forms = formsRes.ok ? await formsRes.json() : { error: await formsRes.text(), status: formsRes.status };
+
+  return NextResponse.json({ contacts, customFields, formSubmissions, forms });
 }
