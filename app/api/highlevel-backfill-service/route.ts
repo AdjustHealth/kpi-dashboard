@@ -30,10 +30,18 @@ export async function POST(request: NextRequest) {
   }
 
   const locationId = highlevelLocationId();
-  const [surveys, rawSubmissions] = await Promise.all([
-    fetchSurveys(locationId),
-    fetchSurveySubmissionsSince(locationId, "2023-01-01", 200),
-  ]);
+  let surveys, rawSubmissions;
+  try {
+    [surveys, rawSubmissions] = await Promise.all([
+      fetchSurveys(locationId),
+      fetchSurveySubmissionsSince(locationId, "2023-01-01", 200),
+    ]);
+  } catch (e) {
+    return NextResponse.json(
+      { error: "Survey fetch failed", detail: e instanceof Error ? e.message : String(e) },
+      { status: 500 }
+    );
+  }
   const serviceBySurveyId = new Map(surveys.map((s) => [s.id, surveyNameToService(s.name)]));
   const sorted = [...rawSubmissions].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   const serviceByContactId = new Map<string, string>();
