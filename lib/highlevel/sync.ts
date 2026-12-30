@@ -1,7 +1,15 @@
 import "server-only";
 import { SupabaseClient } from "@supabase/supabase-js";
-import { fetchContactsPage, fetchFacebookCampaignStats, fetchGoogleCampaignStats, highlevelLocationId } from "./client";
+import {
+  fetchContactsPage,
+  fetchFacebookCampaignStats,
+  fetchGoogleCampaignStats,
+  fetchSurveys,
+  fetchSurveySubmissionsSince,
+  highlevelLocationId,
+} from "./client";
 import { normalizePhone } from "./phone";
+import { surveyNameToService } from "./survey";
 import { HighLevelContact } from "./types";
 
 function firstAttribution(contact: HighLevelContact) {
@@ -55,6 +63,7 @@ interface ReferralRow {
   phone: string | null;
   phone_normalized: string | null;
   referral_date: string;
+  service: string | null;
 }
 
 /**
@@ -63,7 +72,7 @@ interface ReferralRow {
  * never touches a row again once it exists, leaving admin's own follow-up
  * edits (outcome, call dates, notes...) alone forever after creation.
  */
-function toReferralRow(contact: HighLevelContact): ReferralRow {
+function toReferralRow(contact: HighLevelContact, service: string | null): ReferralRow {
   const attribution = firstAttribution(contact);
   return {
     highlevel_lead_id: contact.id,
@@ -74,7 +83,37 @@ function toReferralRow(contact: HighLevelContact): ReferralRow {
     phone: contact.phone ?? null,
     phone_normalized: normalizePhone(contact.phone),
     referral_date: contact.dateAdded.slice(0, 10),
+    service,
   };
+}
+
+/**
+ * Maps each contact who submitted an ad-campaign survey in the sync window
+ * to the service that survey advertises, so ad_lead referral rows can get
+ * `service` populated automatically instead of admin typing it in for every
+ * single lead. Service enrichment is a nice-to-have on top of the lead
+ * sync itself — any failure here (e.g. the forms/surveys scope isn't
+ * granted) is swallowed so it never breaks the actual lead/referral sync.
+ */
+async function fetchServiceByContactId(locationId: string, sinceDate: string): Promise<Map<string, string>> {
+  try {
+    const [surveys, submissions] = await Promise.all([
+      fetchSurveys(locationId),
+      fetchSurveySubmissionsSince(locationId, sinceDate),
+    ]);
+    const serviceBySurveyId = new Map(surveys.map((s) => [s.id, surveyNameToService(s.name)]));
+    const sorted = [...submissions].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    const result = new Map<string, string>();
+    for (const sub of sorted) {
+      if (result.has(sub.contactId)) continue; // newest submission per contact wins
+      const service = serviceBySurveyId.get(sub.surveyId);
+      if (service) result.set(sub.contactId, service);
+    }
+    return result;
+  } catch (e) {
+    console.error("GoHighLevel survey service lookup failed, continuing without it:", e);
+    return new Map();
+  }
 }
 
 export interface SyncLeadsResult {
@@ -93,6 +132,7 @@ export interface SyncLeadsResult {
 export async function syncLeadsSince(supabase: SupabaseClient, sinceDate: string): Promise<SyncLeadsResult> {
   const locationId = highlevelLocationId();
   const since = new Date(sinceDate).getTime();
+  const serviceByContactId = await fetchServiceByContactId(locationId, sinceDate);
   let fetched = 0;
   let upserted = 0;
   let cursor: { startAfter?: number; startAfterId?: string } = {};
@@ -109,7 +149,7 @@ export async function syncLeadsSince(supabase: SupabaseClient, sinceDate: string
       if (error) throw new Error(`Failed to upsert highlevel_leads: ${error.message}`);
       upserted += rows.length;
 
-      const referralRows = inWindow.map(toReferralRow);
+      const referralRows = inWindow.map((c) => toReferralRow(c, serviceByContactId.get(c.id) ?? null));
       const { error: referralError } = await supabase
         .from("referrals")
         .upsert(referralRows, { onConflict: "highlevel_lead_id", ignoreDuplicates: true });

@@ -39,6 +39,22 @@ export interface HighLevelContactsPage {
   };
 }
 
+/** A GoHighLevel Survey — every ad campaign's landing page is wired to its
+ * own survey named after the service it advertises (e.g. "Google Ad 1-Step
+ * Funnel | Youth Development"), confirmed live — this is how service gets
+ * auto-populated on ad_lead referral rows, see surveyNameToService() in
+ * sync.ts. */
+export interface HighLevelSurvey {
+  id: string;
+  name: string;
+}
+
+export interface HighLevelSurveySubmission {
+  contactId: string;
+  surveyId: string;
+  createdAt: string;
+}
+
 /** One platform's campaign totals for a single requested date range — this
  * app always requests exactly one week at a time (see lib/highlevel/sync.ts),
  * so each of these is really "this campaign's week". */

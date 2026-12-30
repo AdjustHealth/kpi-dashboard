@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Input } from "@/components/ui/Field";
+import { Input, Select } from "@/components/ui/Field";
 import { ReferralRow } from "@/components/referrals/ReferralsBoard";
-import { SERVICE_DATALIST_ID } from "@/components/referrals/ReferralsTable";
+import { SERVICE_DATALIST_ID, REFERRAL_TYPES } from "@/components/referrals/ReferralsTable";
 
 const EMPTY = { firstName: "", lastName: "", phone: "", service: "", referralType: "" };
 
@@ -77,12 +77,18 @@ export function AddReferralForm({ today, onCreated }: { today: string; onCreated
           onChange={(e) => setForm({ ...form, service: e.target.value })}
           className="text-sm"
         />
-        <Input
+        <Select
           value={form.referralType}
-          placeholder="Type (EPC, Workcover...)"
           onChange={(e) => setForm({ ...form, referralType: e.target.value })}
           className="text-sm"
-        />
+        >
+          <option value="">Type…</option>
+          {REFERRAL_TYPES.map((t) => (
+            <option key={t} value={t}>
+              {t}
+            </option>
+          ))}
+        </Select>
       </div>
       <div className="flex items-center gap-2">
         <button
