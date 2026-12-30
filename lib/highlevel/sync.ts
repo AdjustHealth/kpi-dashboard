@@ -95,11 +95,11 @@ function toReferralRow(contact: HighLevelContact, service: string | null): Refer
  * sync itself — any failure here (e.g. the forms/surveys scope isn't
  * granted) is swallowed so it never breaks the actual lead/referral sync.
  */
-async function fetchServiceByContactId(locationId: string, sinceDate: string): Promise<Map<string, string>> {
+export async function fetchServiceByContactId(locationId: string, sinceDate: string, maxPages = 10): Promise<Map<string, string>> {
   try {
     const [surveys, submissions] = await Promise.all([
       fetchSurveys(locationId),
-      fetchSurveySubmissionsSince(locationId, sinceDate),
+      fetchSurveySubmissionsSince(locationId, sinceDate, maxPages),
     ]);
     const serviceBySurveyId = new Map(surveys.map((s) => [s.id, surveyNameToService(s.name)]));
     const sorted = [...submissions].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
