@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Input } from "@/components/ui/Field";
 import { ReferralRow } from "@/components/referrals/ReferralsBoard";
+import { SERVICE_DATALIST_ID } from "@/components/referrals/ReferralsTable";
 
 const EMPTY = { firstName: "", lastName: "", phone: "", service: "", referralType: "" };
 
@@ -72,6 +73,7 @@ export function AddReferralForm({ today, onCreated }: { today: string; onCreated
         <Input
           value={form.service}
           placeholder="Service"
+          list={SERVICE_DATALIST_ID}
           onChange={(e) => setForm({ ...form, service: e.target.value })}
           className="text-sm"
         />
