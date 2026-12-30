@@ -30,13 +30,17 @@ describe("buildNav", () => {
 
   it("combines Marketing and Referral Tracker into one nav group, each independently grantable", () => {
     const marketingOnly = buildNav(access({ allowedSections: ["marketing"] }));
-    expect(marketingOnly.find((g) => g.label === "Marketing")?.items.map((i) => i.label)).toEqual(["Overview"]);
+    expect(marketingOnly.find((g) => g.label === "Marketing")?.items.map((i) => i.label)).toEqual(["Overview", "Data Analysis"]);
 
     const referralsOnly = buildNav(access({ allowedSections: ["referrals"] }));
     expect(referralsOnly.find((g) => g.label === "Marketing")?.items.map((i) => i.label)).toEqual(["Referral Tracker"]);
 
     const both = buildNav(access({ allowedSections: ["marketing", "referrals"] }));
-    expect(both.find((g) => g.label === "Marketing")?.items.map((i) => i.label)).toEqual(["Overview", "Referral Tracker"]);
+    expect(both.find((g) => g.label === "Marketing")?.items.map((i) => i.label)).toEqual([
+      "Overview",
+      "Referral Tracker",
+      "Data Analysis",
+    ]);
   });
 
   it("gives a login with no grants only Overview", () => {
