@@ -20,7 +20,9 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     outcome?: string;
     nookalCreatedDate?: string | null;
     phoneCallDate?: string | null;
+    sms1Date?: string | null;
     followUpCallDate?: string | null;
+    sms2Date?: string | null;
     notes?: string | null;
   };
 
@@ -37,7 +39,9 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   if (body.outcome !== undefined) patch.outcome = body.outcome;
   if (body.nookalCreatedDate !== undefined) patch.nookal_created_date = body.nookalCreatedDate;
   if (body.phoneCallDate !== undefined) patch.phone_call_date = body.phoneCallDate;
+  if (body.sms1Date !== undefined) patch.sms_1_date = body.sms1Date;
   if (body.followUpCallDate !== undefined) patch.follow_up_call_date = body.followUpCallDate;
+  if (body.sms2Date !== undefined) patch.sms_2_date = body.sms2Date;
   if (body.notes !== undefined) patch.notes = body.notes;
 
   const supabase = await createClient();
