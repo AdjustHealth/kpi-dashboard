@@ -144,13 +144,16 @@ const CLINICAL_TRAINING_GROUP: NavGroup = {
 };
 
 /**
- * One "Marketing" nav group covering both GoHighLevel pages, so the
- * sidebar doesn't grow a separate top-level entry per sub-feature (per the
- * director's own "don't want too many side tabs" request) — but each item
- * still shows up independently of the other's grant, since "marketing"
- * (ad spend, director/Anika's own analysis) and "referrals" (admin's daily
- * follow-up tracker) stay separately grantable sections, same as how
- * clinicReportsGroup below builds one group from more than one grant.
+ * One "Marketing" nav group covering all three GoHighLevel/analysis pages,
+ * so the sidebar doesn't grow a separate top-level entry per sub-feature
+ * (per the director's own "don't want too many side tabs" request) — but
+ * each item still shows up independently of the other's grant, since
+ * "marketing" (ad spend, director/Anika's own analysis) and "referrals"
+ * (admin's daily follow-up tracker) stay separately grantable sections,
+ * same as how clinicReportsGroup below builds one group from more than one
+ * grant. Data Analysis rides on the "marketing" grant too — it's the
+ * director/Anika's own monthly ROI view (same audience as Overview), not a
+ * third grantable section.
  */
 function marketingGroup(access: AccessContext): NavGroup | null {
   const items: NavItem[] = [];
@@ -159,6 +162,9 @@ function marketingGroup(access: AccessContext): NavGroup | null {
   }
   if (hasSection(access, "referrals")) {
     items.push({ label: "Referral Tracker", href: "/referrals", description: "New leads and referrals, follow-up status" });
+  }
+  if (hasSection(access, "marketing")) {
+    items.push({ label: "Data Analysis", href: "/marketing/analysis", description: "Leads, bookings, spend and profit by month" });
   }
   return items.length > 0 ? { label: "Marketing", colorKey: "marketing", items } : null;
 }

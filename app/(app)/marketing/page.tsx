@@ -82,8 +82,8 @@ export default async function MarketingPage({ searchParams }: { searchParams: Pr
       <div className="flex flex-col gap-6 p-8">
         <div className="flex items-center justify-between">
           <p className="text-xs text-muted">
-            Week ending {formatWeekLabel(week)}. Lead counts and ad spend only — booking-match and revenue/profit are a
-            separate phase, pending a phone-matching strategy and business-formula sign-off with the director.
+            Week ending {formatWeekLabel(week)}. Lead counts and ad spend only — booking outcomes, revenue and profit
+            by month are on the Data Analysis tab.
           </p>
           <SyncWeekButton weekEnding={week} />
         </div>
