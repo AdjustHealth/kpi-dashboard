@@ -23,23 +23,18 @@ export async function GET(request: NextRequest) {
     return res.ok ? await res.json() : { error: await res.text(), status: res.status };
   }
 
-  const surveys = await tryFetch(`https://services.leadconnectorhq.com/surveys/?locationId=${locationId}&limit=20`);
-  const surveySubmissions = await tryFetch(
-    `https://services.leadconnectorhq.com/surveys/submissions?locationId=${locationId}&limit=5`
+  // Does surveys/submissions support a contactId filter (same as forms/submissions did)?
+  const byContact = await tryFetch(
+    `https://services.leadconnectorhq.com/surveys/submissions?locationId=${locationId}&contactId=u7V9PcWaHnXeRLQcd7Kg&limit=5`
   );
 
-  // Known ad-lead contacts from an earlier dump (synthetic-looking names,
-  // Instagram/social-sourced attribution) — do they have ANY form submission at all?
-  const knownAdLeadIds = ["6wWH1HFHhxYSgT7si2t6", "c3SrXhGlaJx0W6LRUX2z", "5krGRtxDvwHVcdeFD5fM"];
-  const perContact = await Promise.all(
-    knownAdLeadIds.map(async (contactId) => ({
-      contactId,
-      submissions: await tryFetch(
-        `https://services.leadconnectorhq.com/forms/submissions?locationId=${locationId}&contactId=${contactId}&limit=5`
-      ),
-      contact: await tryFetch(`https://services.leadconnectorhq.com/contacts/${contactId}`),
-    }))
+  // Does it support a date-range filter, for one bulk per-sync-window call
+  // instead of one call per contact?
+  const sevenDaysAgo = new Date();
+  sevenDaysAgo.setUTCDate(sevenDaysAgo.getUTCDate() - 7);
+  const byDateRange = await tryFetch(
+    `https://services.leadconnectorhq.com/surveys/submissions?locationId=${locationId}&startAt=${sevenDaysAgo.toISOString().slice(0, 10)}&endAt=${new Date().toISOString().slice(0, 10)}&limit=100`
   );
 
-  return NextResponse.json({ surveys, surveySubmissions, perContact });
+  return NextResponse.json({ byContact, byDateRange });
 }
