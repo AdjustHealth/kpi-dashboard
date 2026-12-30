@@ -24,6 +24,33 @@ const FLAG_LABEL: Record<"needs_first_call" | "follow_up_overdue", string> = {
   follow_up_overdue: "Follow-up overdue",
 };
 
+/** Referral type is free text (EPC, DVA, Workcover, NDIS, "Direct
+ * referral"...), not a fixed enum — matched case-insensitively so a colour
+ * still shows up regardless of how admin happened to type it. */
+const REFERRAL_TYPE_COLORS: { match: RegExp; color: string; bg: string }[] = [
+  { match: /epc/i, color: "#22c55e", bg: "color-mix(in srgb, #22c55e 15%, transparent)" },
+  { match: /dva/i, color: "#a855f7", bg: "color-mix(in srgb, #a855f7 15%, transparent)" },
+  { match: /work ?cover|w\/c/i, color: "#f97316", bg: "color-mix(in srgb, #f97316 15%, transparent)" },
+  { match: /ndis/i, color: "#06b6d4", bg: "color-mix(in srgb, #06b6d4 15%, transparent)" },
+  { match: /direct/i, color: "var(--color-muted)", bg: "var(--color-surface-raised)" },
+];
+
+function referralTypeStyle(value: string | null): { color: string; bg: string } {
+  const found = value ? REFERRAL_TYPE_COLORS.find((r) => r.match.test(value)) : null;
+  return found ?? { color: "var(--color-muted)", bg: "var(--color-surface-raised)" };
+}
+
+/** utm_source as GoHighLevel reports it on the lead ("facebook", "fb",
+ * "instagram", "google", "google ads"...) — matched by substring, brand
+ * colours, so Meta vs Google leads are distinguishable at a glance. */
+function platformStyle(value: string | null): { color: string; bg: string } | null {
+  if (!value) return null;
+  const v = value.toLowerCase();
+  if (/google/.test(v)) return { color: "#4285F4", bg: "color-mix(in srgb, #4285F4 15%, transparent)" };
+  if (/face|fb|meta|insta/.test(v)) return { color: "#6366f1", bg: "color-mix(in srgb, #6366f1 15%, transparent)" };
+  return null;
+}
+
 /**
  * GoHighLevel doesn't tell us what a lead actually enquired about (that's
  * not a field the sync pulls, and there's no reliable way to infer it from
@@ -76,10 +103,10 @@ export function ReferralsTable({
             <th className="py-2 px-3 font-medium whitespace-nowrap">Phone</th>
             <th className="py-2 px-3 font-medium whitespace-nowrap">Service</th>
             {hasOtherReferrals && <th className="py-2 px-3 font-medium whitespace-nowrap">Type</th>}
-            <th className="py-2 px-3 font-medium whitespace-nowrap text-center">Nookal</th>
+            <th className="py-2 px-3 font-medium text-center">Nookal profile created</th>
             <th className="py-2 px-3 font-medium whitespace-nowrap text-center">Phone call</th>
-            <th className="py-2 px-3 font-medium whitespace-nowrap">Outcome</th>
             <th className="py-2 px-3 font-medium whitespace-nowrap text-center">Follow-up</th>
+            <th className="py-2 px-3 font-medium whitespace-nowrap">Outcome</th>
             <th className="py-2 px-3 font-medium">Notes</th>
             {canDelete && <th className="py-2 px-3 font-medium" />}
           </tr>
@@ -200,7 +227,18 @@ function ReferralTableRow({
         {row.category === "ad_lead" ? (
           <span className="text-foreground">
             {name}
-            {row.platform && <span className="ml-1.5 text-[10px] text-muted">({row.platform})</span>}
+            {row.platform &&
+              (() => {
+                const style = platformStyle(row.platform);
+                return (
+                  <span
+                    className="ml-1.5 rounded px-1 py-0.5 text-[10px] font-medium"
+                    style={{ color: style?.color ?? "var(--color-muted)", backgroundColor: style?.bg }}
+                  >
+                    {row.platform}
+                  </span>
+                );
+              })()}
           </span>
         ) : (
           <div className="flex gap-1">
@@ -253,13 +291,14 @@ function ReferralTableRow({
               onChange={(e) => onChange({ ...row, referral_type: e.target.value })}
               onBlur={(e) => patch({ referralType: e.target.value }, { referral_type: e.target.value })}
               className="w-28 text-xs"
+              style={{ color: referralTypeStyle(row.referral_type).color, backgroundColor: referralTypeStyle(row.referral_type).bg }}
             />
           )}
         </td>
       )}
       <td className="py-2 px-3 text-center">
         <StepCheckbox
-          label="Nookal client created"
+          label="Nookal profile created"
           done={!!row.nookal_created_date}
           date={row.nookal_created_date}
           onToggle={(checked) => {
@@ -279,6 +318,17 @@ function ReferralTableRow({
           }}
         />
       </td>
+      <td className="py-2 px-3 text-center">
+        <StepCheckbox
+          label="Follow-up done"
+          done={!!row.follow_up_call_date}
+          date={row.follow_up_call_date}
+          onToggle={(checked) => {
+            const value = checked ? today : null;
+            patch({ followUpCallDate: value }, { follow_up_call_date: value });
+          }}
+        />
+      </td>
       <td className="py-2 px-3 whitespace-nowrap">
         <Select
           value={row.outcome}
@@ -292,17 +342,6 @@ function ReferralTableRow({
             </option>
           ))}
         </Select>
-      </td>
-      <td className="py-2 px-3 text-center">
-        <StepCheckbox
-          label="Follow-up done"
-          done={!!row.follow_up_call_date}
-          date={row.follow_up_call_date}
-          onToggle={(checked) => {
-            const value = checked ? today : null;
-            patch({ followUpCallDate: value }, { follow_up_call_date: value });
-          }}
-        />
       </td>
       <td className="min-w-40 py-2 px-3">
         <Input
